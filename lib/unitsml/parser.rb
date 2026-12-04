@@ -32,20 +32,7 @@ module Unitsml
       private
 
       def load_artifact
-        if RUBY_ENGINE == "opal"
-          raise Errors::PargLoadError.new(
-            "the asciiunits gem",
-            "the parsanol runtime is not available under Opal; " \
-            "use a runtime with native code access",
-          )
-        end
-
-        # Opal's builder statically scans literal requires; neither
-        # asciiunits nor parsanol has an Opal build, so keep the requires
-        # dynamic (this line never runs under Opal — the RUBY_ENGINE guard
-        # above raises first).
-        data_gem = "asciiunits"
-        require data_gem
+        require "asciiunits"
         check_artifact_version
         Asciiunits.load_artifact
       rescue LoadError => e
