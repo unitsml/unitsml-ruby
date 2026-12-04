@@ -12,8 +12,6 @@ module Unitsml
     autoload :MisplacedExtenderError,
              "unitsml/errors/misplaced_extender_error"
     autoload :MixedTermsError, "unitsml/errors/mixed_terms_error"
-    autoload :OpalPayloadNotBundledError,
-             "unitsml/errors/opal_payload_not_bundled_error"
     autoload :PlurimathLoadError, "unitsml/errors/plurimath_load_error"
     autoload :PargLoadError, "unitsml/errors/parg_load_error"
     autoload :ParseError, "unitsml/errors/parse_error"
@@ -28,7 +26,5 @@ module Unitsml
     autoload :UnknownDimensionError, "unitsml/errors/unknown_dimension_error"
     autoload :UnknownPrefixError, "unitsml/errors/unknown_prefix_error"
     autoload :UnknownUnitError, "unitsml/errors/unknown_unit_error"
-    autoload :UnsupportedPayloadTypeError,
-             "unitsml/errors/unsupported_payload_type_error"
   end
 end

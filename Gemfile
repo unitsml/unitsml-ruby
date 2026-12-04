@@ -7,8 +7,6 @@ gemspec
 
 gem "canon"
 gem "nokogiri"
-gem "oga"
-gem "opal", "~> 1.8"
 gem "plurimath"
 gem "pry"
 gem "rake"
