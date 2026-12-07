@@ -8,9 +8,14 @@ require "canon/rspec_matchers"
 # (github.com/unitsml/unitsml-testsuite, corpora/renders) — the same
 # oracle unitsml-ts replays. Point CORPUS_DIR at a checkout of the
 # testsuite repository; the CI workflow does this automatically.
+# Generation 2 (corpora/renders/v2) adds the mathml, latex, html and
+# unicode renders; it is preferred when present, generation 1 stays the
+# fallback.
 RSpec.describe "unitsml-testsuite render corpus" do
   corpus_dir = ENV.fetch("CORPUS_DIR", nil)
-  corpus_file = corpus_dir && File.join(corpus_dir, "expected-renders.json")
+  corpus_v2 = corpus_dir && File.join(corpus_dir, "v2", "expected-renders.json")
+  corpus_v1 = corpus_dir && File.join(corpus_dir, "expected-renders.json")
+  corpus_file = corpus_v2 && File.exist?(corpus_v2) ? corpus_v2 : corpus_v1
 
   before(:all) do
     unless corpus_file
@@ -38,6 +43,12 @@ RSpec.describe "unitsml-testsuite render corpus" do
           expect(formula.to_asciimath).to eq(expected.fetch("asciimath"))
           expect(formula.to_xml)
             .to be_xml_equivalent_to(expected.fetch("xml"))
+          expect(formula.to_mathml)
+            .to be_xml_equivalent_to(expected.fetch("mathml")) if expected.key?("mathml")
+          expect(formula.to_html)
+            .to be_xml_equivalent_to(expected.fetch("html")) if expected.key?("html")
+          expect(formula.to_latex).to eq(expected.fetch("latex")) if expected.key?("latex")
+          expect(formula.to_unicode).to eq(expected.fetch("unicode")) if expected.key?("unicode")
         rescue RSpec::Expectations::ExpectationNotMetError => e
           failures << "#{input.inspect}: #{e.message.lines.first&.strip}"
         end
