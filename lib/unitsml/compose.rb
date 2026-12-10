@@ -38,6 +38,15 @@ module Unitsml
                                               field: :multiplier)
     end
 
+    # A quantity value is the numerical value a rendered unit attaches to
+    # (the value: input option): nil, a String, or a Numeric. Reject
+    # anything else where it enters, so a bad value fails as Errors::*.
+    def validate_value!(value)
+      return if type_any?([NilClass, String, Numeric], value)
+
+      raise Errors::InvalidUnitEntryError.new(value: value, field: :value)
+    end
+
     # An explicit extender: an Extender object (reduced to its symbol), or a
     # glyph the parser could have produced ("*", "/" or "//"). Custom separators
     # belong to the multiplier: render option, not the Formula.

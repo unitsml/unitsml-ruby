@@ -7,7 +7,7 @@ module Unitsml
     attr_accessor :text
 
     def initialize(text)
-      @regexp = /(quantity|name|symbol|multiplier):\s*/
+      @regexp = /(quantity|name|symbol|multiplier|value):\s*/
       @text = extract_equation(text)
       @orig_text = @text
       @text = @text.gsub("−", "-")

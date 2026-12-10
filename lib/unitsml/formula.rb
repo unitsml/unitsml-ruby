@@ -10,6 +10,15 @@ module Unitsml
 
     attr_accessor :value, :explicit_value, :root, :norm_text
 
+    # The SI Brochure number-unit spacing law (plurimath#644, slice 1): a
+    # space always separates the numerical value from its unit — the space
+    # reads as a multiplication sign — except the plane-angle units
+    # (degree, arcminute, arcsecond), whose symbols attach directly
+    # ("30° 22′ 8″"). Degree Celsius keeps its space ("30.2 °C"), so the
+    # exception is decided by the unit's symbol id, never by the leading
+    # glyph.
+    PLANE_ANGLE_UNIT_IDS = %w[deg arcmin arcsec ' '' prime double_prime].freeze
+
     def initialize(value = [],
                    explicit_value: nil,
                    root: false,
@@ -31,41 +40,28 @@ module Unitsml
 
     def to_mathml(options = {})
       guard_renderable!
-      if root
-        options = update_options(options)
-        math = mml_v4_new(:math, display: "block")
-        math.ordered = true
-        math.element_order ||= []
-        value.each do |instance|
-          process_value(math, instance.to_mathml(options))
-        end
-        generated_math = math.to_xml(register: mml_v4_context.id)
-          .gsub(%r{&amp;(.*?)(?=</)}, '&\1')
-
-        generated_math.force_encoding("UTF-8")
-      else
-        value.map { |obj| obj.to_mathml(update_options(options)) }
-      end
+      options = update_options(options)
+      root ? root_mathml(options) : composed_mathml(options)
     end
 
     def to_latex(options = {})
       guard_renderable!
-      value.map { |obj| obj.to_latex(update_options(options)) }.join
+      with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options)
     end
 
     def to_asciimath(options = {})
       guard_renderable!
-      value.map { |obj| obj.to_asciimath(update_options(options)) }.join
+      with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
     end
 
     def to_html(options = {})
       guard_renderable!
-      value.map { |obj| obj.to_html(update_options(options)) }.join
+      with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options)
     end
 
     def to_unicode(options = {})
       guard_renderable!
-      value.map { |obj| obj.to_unicode(update_options(options)) }.join
+      with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
     end
 
     def to_xml(options = {})
@@ -271,12 +267,96 @@ module Unitsml
       # Formula would otherwise skip this and leak at the extender).
       Compose.validate_name!(options[:name])
       Compose.validate_multiplier!(options[:multiplier])
+      quantity_value = options[:value] || explicit_value&.dig(:value)
+      Compose.validate_value!(quantity_value)
       return options unless root
 
       multiplier = options[:multiplier] || explicit_value&.dig(:multiplier)
       explicit_parenthesis = options.key?(:explicit_parenthesis) ? options[:explicit_parenthesis] : true
       options.merge(multiplier: multiplier,
-                    explicit_parenthesis: explicit_parenthesis).compact
+                    explicit_parenthesis: explicit_parenthesis,
+                    value: quantity_value).compact
+    end
+
+    # The quantity's numerical value for this render (the value: input
+    # option), or nil when the formula renders its unit alone.
+    # The root render: one <math> carrying every term, with the quantity's
+    # numerical value leading per the spacing law.
+    def root_mathml(options)
+      math = mml_v4_new(:math, display: "block")
+      math.ordered = true
+      math.element_order ||= []
+      mathml_instances(options).each { |rendered| process_value(math, rendered) }
+      math.to_xml(register: mml_v4_context.id)
+        .gsub(%r{&amp;(.*?)(?=</)}, '&\1')
+        .force_encoding("UTF-8")
+    end
+
+    # The composed render: each term's MathML element, the quantity value
+    # leading per the spacing law.
+    def composed_mathml(options)
+      mathml_instances(options)
+    end
+
+    # Every term's MathML element list, with the quantity value leading per
+    # the spacing law.
+    def mathml_instances(options)
+      instances = value.map { |obj| obj.to_mathml(options) }
+      instances[0] = quantity_mathml_prefix(instances[0], options) unless instances.empty?
+      instances
+    end
+
+    def quantity_value(options)
+      value = options[:value] || explicit_value&.dig(:value)
+      value&.to_s
+    end
+
+    # Every unit the formula renders, through nested groups and composed
+    # sub-formulas.
+    def rendered_units(node = value, found = [])
+      if node.is_a?(Array)
+        node.each { |term| rendered_units(term, found) }
+      elsif node.is_a?(Unit)
+        found << node
+      elsif renderable_container?(node) || node.is_a?(Formula)
+        rendered_units(node.value, found)
+      end
+      found
+    end
+
+    # The no-space exception applies only when the formula is solely
+    # plane-angle units; anything else (degree Celsius included) takes the
+    # space.
+    def plane_angle_only?
+      units = rendered_units
+      !units.empty? && units.all? { |unit| PLANE_ANGLE_UNIT_IDS.include?(unit.unit_name) }
+    end
+
+    # Flat-text writers: the value, then the law's separator, then the unit
+    # string.
+    def with_quantity_prefix(rendered, separator, options)
+      quantity = quantity_value(options)
+      return rendered if quantity.nil?
+
+      separator = "" if plane_angle_only?
+      "#{quantity}#{separator}#{rendered}"
+    end
+
+    # MathML writers: the value as <mn>, then a thickmathspace gap to the
+    # unit (none for the plane-angle units). Returns the process_value
+    # element list: the value's element, the gap, then the unit's own.
+    def quantity_mathml_prefix(rendered, options)
+      quantity = quantity_value(options)
+      return rendered if quantity.nil?
+
+      elements = [{ method_name: :mn,
+                    value: mml_v4_from_xml(:mn, "<mn>#{quantity}</mn>") }]
+      unless plane_angle_only?
+        elements << { method_name: :mspace,
+                      value: mml_v4_from_xml(:mspace, '<mspace width="thickmathspace"/>') }
+      end
+      elements << rendered
+      elements
     end
 
     def compact_mathml_for_plurimath(mathml)
