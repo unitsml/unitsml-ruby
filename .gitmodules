@@ -1,3 +1,0 @@
-[submodule "vendor/unitsdb"]
-  path = vendor/unitsdb
-  url = https://github.com/unitsml/unitsdb.git
