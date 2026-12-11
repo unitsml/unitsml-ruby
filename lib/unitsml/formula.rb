@@ -179,6 +179,10 @@ module Unitsml
       end
     end
 
+    # The formula's unit leaves, public: the localization adapter and
+    # consumers need the parsed units without the rendering pipeline.
+    public :extract_units
+
     def units(options)
       all_units = extract_units(value)
       norm_text = all_units.map(&:xml_postprocess_name).join("*")
