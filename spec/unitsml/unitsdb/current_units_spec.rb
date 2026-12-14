@@ -24,7 +24,8 @@ RSpec.describe Unitsml::Unitsdb::Units do
 
   it "resolves the same way through the parser" do
     %w[m K].zip(["u:meter", "u:kelvin"]).each do |expression, expected|
-      unit = Unitsml.parse("unitsml(#{expression})").extract_units(nil).first
+      formula = Unitsml.parse("unitsml(#{expression})")
+      unit = formula.extract_units(formula.value).first
       expect(unitsml_id(unit.unit_instance)).to eq(expected)
     end
   end
