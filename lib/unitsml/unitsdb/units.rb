@@ -40,7 +40,10 @@ module Unitsml
       end
 
       def symbols_hash
-        @symbols_hash ||= current_first.each_with_object({}) do |unit, object|
+        # Reversed so the current units overwrite a historic claim: the
+        # hash's last write wins, so the current units must write last
+        # (the order within current entries is unchanged).
+        @symbols_hash ||= current_first.reverse.each_with_object({}) do |unit, object|
           unit.symbols&.each { |unit_sym| object[unit_sym.id] = unit }
         end
       end
