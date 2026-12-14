@@ -38,8 +38,12 @@ def decode_entities(xml)
      .gsub(/&([a-zA-Z]+);/) { NAMED_ENTITIES.fetch(Regexp.last_match(1), Regexp.last_match(0)) }
 end
 
+# The xml prefix is predefined by XML, so declaring it is a serializer
+# choice: one runtime emits xmlns:xml on an element, the other does not.
 def normalize_xml(xml)
-  decode_entities(xml.gsub(/>\s+</, "><").gsub(/\s+/, " ").tr('"', "'")).strip
+  reduced = xml.gsub(/>\s+</, "><").gsub(/\s+/, " ").tr('"', "'")
+               .gsub(/ xmlns:xml='[^']*'/, "")
+  decode_entities(reduced).strip
 end
 
 def render_record(entry)
