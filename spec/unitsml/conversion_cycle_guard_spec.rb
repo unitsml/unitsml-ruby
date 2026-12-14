@@ -77,16 +77,15 @@ RSpec.describe Unitsml::Conversion do
       expect(values).to eq([3_600_000, 3_600_000])
     end
 
-    # UnitsDB gram-force (NISTu196) lists kilo x itself as its root unit and
-    # kilopond (NISTu73) roots on it: both used to recurse without bound.
-    %w[gf kp].each do |unit|
-      it "fails fast on #{unit} -> N over the gram-force self-reference" do
-        seconds, error = elapsed do
-          Unitsml::Quantity.new(value: 1, unit: unit).convert_to("N")
-        end
-        expect(error).to be_a(Unitsml::Errors::ConversionError)
-        expect(error.message).to include("NISTu196")
-        expect(seconds).to be < 1
+    # UnitsDB gram-force (NISTu196) used to list kilo x itself as its root
+    # unit, with kilopond (NISTu73) rooting on it — both recursed without
+    # bound. The data now defines gram-force by its conversion to the
+    # newton, so both convert; the synthetic self-references above still
+    # prove the guard itself.
+    { "gf" => Rational("0.00980665"), "kp" => Rational("9.80665") }.each do |unit, newtons|
+      it "converts #{unit} -> N now that gram-force roots on the newton" do
+        value = Unitsml::Quantity.new(value: 1, unit: unit).convert_to("N").value
+        expect(value.to_r).to eq(newtons)
       end
     end
   end

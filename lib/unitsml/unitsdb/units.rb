@@ -16,7 +16,7 @@ module Unitsml
       end
 
       def find_by_name(u_name)
-        find_first_through(units, via: :symbols, field: :id, value: u_name)
+        find_first_through(current_first, via: :symbols, field: :id, value: u_name)
       end
 
       def filtered
@@ -40,9 +40,22 @@ module Unitsml
       end
 
       def symbols_hash
-        @symbols_hash ||= units.each_with_object({}) do |unit, object|
+        @symbols_hash ||= current_first.each_with_object({}) do |unit, object|
           unit.symbols&.each { |unit_sym| object[unit_sym.id] = unit }
         end
+      end
+
+      # A dated realization of a unit (unitsdb `status: historic`) carries
+      # the symbol of the unit it realized, so the unit in force has to
+      # win the symbol: the units in file order, the historic ones last.
+      # A unitsdb model older than the field reads every unit as current.
+      def current_first
+        @current_first ||= units.reject { |unit| historic?(unit) } +
+                           units.select { |unit| historic?(unit) }
+      end
+
+      def historic?(unit)
+        unit.class.attributes.key?(:status) && unit.status == "historic"
       end
     end
 
