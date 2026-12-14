@@ -20,12 +20,16 @@ CORPUS_GENERATIONS = %w[v3 v2 v1].freeze
 NAMED_ENTITIES = {
   "micro" => "µ", "Omega" => "Ω", "deg" => "°", "prime" => "′",
   "minus" => "−", "sdot" => "⋅", "amp" => "&", "lt" => "<", "gt" => ">",
-  "quot" => '"', "apos" => "'", "nbsp" => " ",
+  "quot" => '"', "apos" => "'", "nbsp" => " "
 }.freeze
 
 def corpus_file(corpus_dir)
   CORPUS_GENERATIONS.each do |generation|
-    name = generation == "v1" ? "expected-renders.json" : "#{generation}/expected-renders.json"
+    name = if generation == "v1"
+             "expected-renders.json"
+           else
+             "#{generation}/expected-renders.json"
+           end
     path = File.join(corpus_dir, name)
     return path if File.exist?(path)
   end
@@ -34,15 +38,18 @@ end
 
 def decode_entities(xml)
   xml.gsub(/&#x([0-9a-fA-F]+);/) { [Regexp.last_match(1).to_i(16)].pack("U") }
-     .gsub(/&#(\d+);/) { [Regexp.last_match(1).to_i].pack("U") }
-     .gsub(/&([a-zA-Z]+);/) { NAMED_ENTITIES.fetch(Regexp.last_match(1), Regexp.last_match(0)) }
+    .gsub(/&#(\d+);/) { [Regexp.last_match(1).to_i].pack("U") }
+    .gsub(/&([a-zA-Z]+);/) do
+    NAMED_ENTITIES.fetch(Regexp.last_match(1),
+                         Regexp.last_match(0))
+  end
 end
 
 # The xml prefix is predefined by XML, so declaring it is a serializer
 # choice: one runtime emits xmlns:xml on an element, the other does not.
 def normalize_xml(xml)
   reduced = xml.gsub(/>\s+</, "><").gsub(/\s+/, " ").tr('"', "'")
-               .gsub(/ xmlns:xml='[^']*'/, "")
+    .gsub(/ xmlns:xml='[^']*'/, "")
   decode_entities(reduced).strip
 end
 
@@ -74,12 +81,16 @@ end
 out_path = ARGV[0]
 abort "usage: ruby scripts/parity_replay.rb <out.json>" unless out_path
 
-corpus_dir = ENV.fetch("CORPUS_DIR") { File.expand_path("../unitsml-testsuite/corpora/renders", __dir__) }
+corpus_dir = ENV.fetch("CORPUS_DIR") do
+  File.expand_path("../unitsml-testsuite/corpora/renders", __dir__)
+end
 path = corpus_file(corpus_dir)
 abort "no corpus under #{corpus_dir}" unless path
 
-cases = JSON.parse(File.read(path)).fetch("cases").map { |entry| case_record(entry) }
-File.write(out_path, JSON.pretty_generate(
-  { "corpus" => path, "runtime" => "unitsml-ruby", "cases" => cases },
-) + "\n")
+cases = JSON.parse(File.read(path)).fetch("cases").map do |entry|
+  case_record(entry)
+end
+File.write(out_path, "#{JSON.pretty_generate(
+  { 'corpus' => path, 'runtime' => 'unitsml-ruby', 'cases' => cases },
+)}\n")
 warn "parity record: #{cases.size} cases -> #{out_path}"
