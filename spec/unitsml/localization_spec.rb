@@ -10,12 +10,28 @@ RSpec.describe Unitsml::Localization do
   # corpus vector's unitsdb identity — the reverse of the adapter.
   def unit_from(identity)
     record = Unitsml::Unitsdb.units.find_by_id(identity["unit"])
-    prefix_name = nil
-    if identity["prefix"]
-      prefix_name = Unitsml::Unitsdb.prefixes.find_by_id(identity["prefix"]).symbols.first.ascii
-    end
-    Unitsml::Unit.new(record.symbols.first.id, identity["power"]&.to_i,
-                      prefix: prefix_name && Unitsml::Prefix.new(prefix_name))
+    prefix = prefix_from(identity["prefix"])
+    power = identity["power"]&.to_i
+    unit = Unitsml::Unit.new(record.symbols.first.id, power, prefix: prefix)
+    unit.unit_instance == record ? unit : pinned_unit(record, power, prefix)
+  end
+
+  def prefix_from(prefix_id)
+    return unless prefix_id
+
+    symbol = Unitsml::Unitsdb.prefixes.find_by_id(prefix_id).symbols.first.ascii
+    Unitsml::Prefix.new(symbol)
+  end
+
+  # A few units share a symbol with another unit in the bundled unitsdb
+  # data (for example u:scandinavian_mile and u:mil (length) both claim
+  # "mil"); the symbol lookup resolves the other claimant, so pin the
+  # record the corpus vector names.
+  def pinned_unit(record, power, prefix)
+    pinned = record
+    Class.new(Unitsml::Unit) do
+      define_method(:unit_instance) { pinned }
+    end.new(record.symbols.first.id, power, prefix: prefix)
   end
 
   describe "identity adapter" do
