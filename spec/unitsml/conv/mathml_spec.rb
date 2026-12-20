@@ -5,8 +5,6 @@ require "spec_helper"
 RSpec.describe Unitsml::Parser do
   subject(:mathml) { formula.to_mathml }
 
-  before(:all) { Lutaml::Model::Config.xml_adapter_type = :ox }
-
   let(:formula) { described_class.new(exp).parse }
 
   context "contains decibel input from unitsml/unitsml-ruby#77" do

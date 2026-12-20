@@ -6,8 +6,6 @@ require "nokogiri"
 RSpec.describe Unitsml::Parser do
   subject(:formula) { described_class.new(exp).parse }
 
-  before(:all) { Lutaml::Model::Config.xml_adapter_type = :ox }
-
   it "retains the registered decibel identity in XML" do
     xml = described_class.new("dB").parse.to_xml
     document = Nokogiri::XML("<wrapper>#{xml}</wrapper>") { |config| config.strict.nonet }
