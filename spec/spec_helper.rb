@@ -7,7 +7,7 @@ require "canon"
 Dir[File.join(__dir__, "support", "**", "*.rb")].each { |f| require f }
 
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :nokogiri
+  config.xml_adapter_type = :moxml
 end
 
 RSpec.configure do |config|

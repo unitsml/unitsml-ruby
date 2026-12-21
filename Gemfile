@@ -6,7 +6,6 @@ source "https://rubygems.org"
 gemspec
 
 gem "canon"
-gem "nokogiri"
 gem "plurimath"
 gem "pry"
 gem "rake"
