@@ -112,6 +112,31 @@ RSpec.describe Unitsml::Parser do
     end
   end
 
+  context "contains Unitsml #3 example" do
+    let(:exp) { "unitsml(degK)" }
+    let(:expected_value) do
+      <<~XML
+        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_NISTu5" dimensionURL="#NISTd5">
+          <UnitSystem name="SI" type="SI_base" xml:lang="en"/>
+          <UnitName xml:lang="en">kelvin</UnitName>
+          <UnitSymbol type="HTML">&#176;K</UnitSymbol>
+          <UnitSymbol type="MathMl"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block">
+          <mi mathvariant='normal'>&#176;K</mi>
+        </math>
+        </UnitSymbol>
+        </Unit>
+
+        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="NISTd5">
+          <ThermodynamicTemperature symbol="Theta" powerNumerator="1"/>
+        </Dimension>
+      XML
+    end
+
+    it "returns parslet tree of parsed Unitsml string" do
+      expect(formula.to_xml).to be_xml_equivalent_to(expected_value)
+    end
+  end
+
   context "contains Unitsml #4 example" do
     let(:exp) { "unitsml(prime)" }
     let(:expected_value) do

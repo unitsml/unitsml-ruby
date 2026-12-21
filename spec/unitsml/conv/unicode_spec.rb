@@ -25,6 +25,15 @@ RSpec.describe Unitsml::Parser do
     end
   end
 
+  context "contains Unitsml #3 example" do
+    let(:exp) { "unitsml(degK)" }
+    let(:expected_value) { "°K" }
+
+    it "returns parslet tree of parsed Unitsml string" do
+      expect(formula).to be_xml_equivalent_to(expected_value)
+    end
+  end
+
   context "contains Unitsml #4 example" do
     let(:exp) { "unitsml(prime)" }
     let(:expected_value) { "′" }
