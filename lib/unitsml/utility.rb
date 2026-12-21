@@ -13,8 +13,6 @@ module Unitsml
       "A" => { dimension: "ElectricCurrent", order: 4, symbol: "I" },
       "K" => { dimension: "ThermodynamicTemperature", order: 5,
                symbol: "Theta" },
-      "degK" => { dimension: "ThermodynamicTemperature", order: 5,
-                  symbol: "Theta" },
       "mol" => { dimension: "AmountOfSubstance", order: 6, symbol: "N" },
       "cd" => { dimension: "LuminousIntensity", order: 7, symbol: "J" },
       "deg" => { dimension: "PlaneAngle", order: 8, symbol: "phi" },
