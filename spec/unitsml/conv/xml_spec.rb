@@ -1,14 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "nokogiri"
 
 RSpec.describe Unitsml::Parser do
   subject(:formula) { described_class.new(exp).parse }
 
   it "retains the registered decibel identity in XML" do
     xml = described_class.new("dB").parse.to_xml
-    document = Nokogiri::XML("<wrapper>#{xml}</wrapper>") { |config| config.strict.nonet }
+    document = Moxml.parse("<wrapper>#{xml}</wrapper>")
     unit = document.at_xpath('.//*[local-name()="Unit"]')
 
     expect(unit["xml:id"]).to eq("U_NISTu155")
@@ -17,7 +16,7 @@ RSpec.describe Unitsml::Parser do
 
   it "preserves the existing explicitly composed decibel XML" do
     xml = described_class.new("dbel_B").parse.to_xml
-    document = Nokogiri::XML("<wrapper>#{xml}</wrapper>") { |config| config.strict.nonet }
+    document = Moxml.parse("<wrapper>#{xml}</wrapper>")
     unit = document.at_xpath('.//*[local-name()="Unit"]')
     root = unit.at_xpath('./*[local-name()="RootUnits"]/*[local-name()="EnumeratedRootUnit"]')
 

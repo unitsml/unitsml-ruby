@@ -522,9 +522,6 @@ https://github.com/unitsml/asciiunits[PARG] grammar artifact, with
 share conformance corpora (parse and render oracles) to guarantee
 identical behavior.
 
-The former Opal-compiled `@unitsml/unitsml` package is deprecated; its
-repository (unitsml/unitsml-js) is archived.
-
 == Installation
 
 Add this line to your application's Gemfile:
