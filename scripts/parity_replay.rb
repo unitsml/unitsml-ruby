@@ -15,7 +15,7 @@ require "json"
 
 require "unitsml"
 
-CORPUS_GENERATIONS = %w[v4 v3 v2 v1].freeze
+CORPUS_GENERATIONS = %w[v5 v4 v3 v2 v1].freeze
 
 NAMED_ENTITIES = {
   "micro" => "µ", "Omega" => "Ω", "deg" => "°", "prime" => "′",

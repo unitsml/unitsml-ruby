@@ -14,7 +14,7 @@ RSpec.describe Unitsml::Unitsdb::Units do
   it "resolves a base-unit symbol to the unit in force" do
     expect(unitsml_id(Unitsml::Unitsdb.units.find_by_symbol_id("m"))).to eq("u:meter")
     expect(unitsml_id(Unitsml::Unitsdb.units.find_by_symbol_id("K"))).to eq("u:kelvin")
-    expect(unitsml_id(Unitsml::Unitsdb.units.find_by_symbol_id("degK"))).to eq("u:kelvin")
+    expect(Unitsml::Unitsdb.units.find_by_symbol_id("degK")).to be_nil
     expect(unitsml_id(Unitsml::Unitsdb.units.find_by_name("m"))).to eq("u:meter")
   end
 
