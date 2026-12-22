@@ -32,6 +32,7 @@ module Unitsml
     end
 
     REGISTER_KEY = :unitsml_conversion_register
+    MEMO_SLOT = :__unitsml_conversion_memo__
 
     # Applies a validated caller register (Conversion::Register, or the
     # Array of entries it validates) to every conversion inside the block,
@@ -298,7 +299,7 @@ module Unitsml
     MEMO_LIMIT = 4096
 
     def memoized(kind, record, power)
-      memo = (@memo ||= {})
+      memo = (Thread.current[MEMO_SLOT] ||= {})
       key = [kind, Unitsml::Unitsdb.database.object_id,
              record_identity(record), power]
       return memo[key] if memo.key?(key)
