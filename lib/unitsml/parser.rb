@@ -1,5 +1,19 @@
 # frozen_string_literal: true
 
+require "asciiunits"
+
+# Older asciiunits releases leave the artifact path constants unfrozen;
+# worker Ractors cannot read non-shareable constants, so freeze them once in
+# the main Ractor.
+if defined?(Ractor) && Ractor.respond_to?(:make_shareable)
+  %i[
+    ARTIFACT_PATH TABLES_DIR GRAMMAR_PATH CORPUS_PATH MODEL_PATH REPO_ROOT
+  ].each do |name|
+    value = Asciiunits.const_get(name)
+    Ractor.make_shareable(value) unless Ractor.shareable?(value)
+  end
+end
+
 module Unitsml
   # Parses AsciiUnits expressions through the asciiunits PARG artifact
   # (github.com/unitsml/asciiunits) into the Formula object model.

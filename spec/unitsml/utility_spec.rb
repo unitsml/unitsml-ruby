@@ -65,4 +65,13 @@ RSpec.describe Unitsml::Utility do
       expect(result).to eq(Unitsml::Utility::UNKNOWN)
     end
   end
+
+  describe ".snake_case" do
+    it "matches Lutaml::Model::Utils across punctuation and casing" do
+      expect(described_class.snake_case("si-base")).to eq("si_base")
+      expect(described_class.snake_case("SIDerived"))
+        .to eq("si_derived")
+      expect(described_class.snake_case("Unitsml::Unit")).to eq("unitsml/unit")
+    end
+  end
 end

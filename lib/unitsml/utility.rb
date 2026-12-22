@@ -514,8 +514,14 @@ module Unitsml
       # Ractor-safe replacement for Lutaml::Model::Utils.snake_case, whose
       # memoization writes class/module instance variables.
       def snake_case(str)
-        str.to_s.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
-          .gsub(/([a-z\d])([A-Z])/, '\1_\2')
+        str = str.to_s.tr(".", "_")
+        return str unless /[A-Z-]|::/.match?(str)
+
+        str.gsub("::", "/")
+          .gsub(/([A-Z][A-Z]*)(?=[A-Z][a-z])|([a-z\d])(?=[A-Z])/) do
+            "#{Regexp.last_match(1) || Regexp.last_match(2)}_"
+          end
+          .tr("-", "_")
           .downcase
       end
 
