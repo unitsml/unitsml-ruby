@@ -13,7 +13,7 @@ module Unitsml
     end
 
     def mml_v4_register_id
-      mml_v4_worker_ractor? ? nil : mml_v4_context.id
+      mml_v4_worker_ractor? ? :default : mml_v4_context.id
     end
 
     def mml_v4_from_xml(klass_ref, xml)

@@ -23,7 +23,7 @@ module Unitsml
     end
 
     def lutaml_register_id
-      main_ractor? ? context.id : nil
+      main_ractor? ? context.id : :default
     end
 
     def context(force_populate: false)
