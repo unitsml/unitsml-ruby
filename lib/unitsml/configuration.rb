@@ -39,6 +39,7 @@ module Unitsml
       end
 
       registered_models[id.to_sym] = klass
+      LutamlRactorDefaultsCompat.prewarm(klass)
     end
 
     def registered_models
