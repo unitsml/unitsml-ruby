@@ -27,16 +27,68 @@ module Unitsml
         super
       end
 
-      QUANTITY_KEYS.each do |key|
-        class_eval <<~RUBY, __FILE__, __LINE__ + 1
-          def #{key}=(value)
-            register_quantity(:#{key}, value)
-          end
+      def length=(value)
+        register_quantity(:length, value)
+      end
 
-          def #{key}
-            @quantities[:#{key}]
-          end
-        RUBY
+      def length
+        @quantities[:length]
+      end
+
+      def mass=(value)
+        register_quantity(:mass, value)
+      end
+
+      def mass
+        @quantities[:mass]
+      end
+
+      def time=(value)
+        register_quantity(:time, value)
+      end
+
+      def time
+        @quantities[:time]
+      end
+
+      def thermodynamic_temperature=(value)
+        register_quantity(:thermodynamic_temperature, value)
+      end
+
+      def thermodynamic_temperature
+        @quantities[:thermodynamic_temperature]
+      end
+
+      def amount_of_substance=(value)
+        register_quantity(:amount_of_substance, value)
+      end
+
+      def amount_of_substance
+        @quantities[:amount_of_substance]
+      end
+
+      def luminous_intensity=(value)
+        register_quantity(:luminous_intensity, value)
+      end
+
+      def luminous_intensity
+        @quantities[:luminous_intensity]
+      end
+
+      def plane_angle=(value)
+        register_quantity(:plane_angle, value)
+      end
+
+      def plane_angle
+        @quantities[:plane_angle]
+      end
+
+      def electric_current=(value)
+        register_quantity(:electric_current, value)
+      end
+
+      def electric_current
+        @quantities[:electric_current]
       end
 
       def dim_symbols

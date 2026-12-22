@@ -35,9 +35,7 @@ module Unitsml
       "mol" => { dimension: "AmountOfSubstance", order: 6, symbol: "N" },
       "cd" => { dimension: "LuminousIntensity", order: 7, symbol: "J" },
       "deg" => { dimension: "PlaneAngle", order: 8, symbol: "phi" },
-    }
-    U2D.each_value(&:freeze)
-    U2D.freeze
+    }.tap { |hash| hash.each_value(&:freeze) }.freeze
     # Dimesion for dim_(dimesion) input
     DIM2D = {
       "dim_L" => U2D["m"],

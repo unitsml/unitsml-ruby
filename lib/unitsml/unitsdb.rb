@@ -79,7 +79,6 @@ module Unitsml
         Thread.current[CACHE_SLOT] ||= {}
       end
 
-
       # Delegates to the upstream loader, falling back to the UnitsML
       # Database subclass when the upstream cannot satisfy the request
       # (e.g. context substitution not yet wired up). Both paths load
