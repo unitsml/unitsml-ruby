@@ -2,6 +2,23 @@
 
 require "htmlentities"
 
+# htmlentities keeps its lookup tables in mutable constants; freeze them into
+# Ractor-shareable data once in the main Ractor so worker Ractors can encode
+# and decode entities.
+if defined?(Ractor) && Ractor.respond_to?(:make_shareable)
+  share_htmlentities_tables = lambda do |mod|
+    mod.constants(false).each do |name|
+      value = mod.const_get(name)
+      if value.is_a?(Module)
+        share_htmlentities_tables.call(value)
+      else
+        Ractor.make_shareable(value)
+      end
+    end
+  end
+  share_htmlentities_tables.call(HTMLEntities)
+end
+
 module Unitsml
   module Utility
     # Unit to dimension
