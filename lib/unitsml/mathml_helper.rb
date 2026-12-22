@@ -8,12 +8,8 @@ module Unitsml
       ::Mml::V4::Configuration.context
     end
 
-    def mml_v4_worker_ractor?
-      defined?(Ractor) && Ractor.current != Ractor.main
-    end
-
     def mml_v4_register_id
-      mml_v4_worker_ractor? ? :default : mml_v4_context.id
+      mml_v4_context.id
     end
 
     def mml_v4_from_xml(klass_ref, xml)
@@ -38,12 +34,7 @@ module Unitsml
     def mml_v4_class_for(klass_ref)
       return klass_ref if klass_ref.is_a?(Class)
 
-      if mml_v4_worker_ractor?
-        const_name = klass_ref.to_s.split("_").map(&:capitalize).join
-        ::Mml::V4.const_get(const_name)
-      else
-        mml_v4_context.lookup_local(klass_ref.to_sym)
-      end
+      mml_v4_context.lookup_local(klass_ref.to_sym)
     end
 
     private
