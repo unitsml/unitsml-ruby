@@ -7,6 +7,10 @@ RSpec.describe "UnitsML Ractor compatibility" do
     skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
   end
 
+  def ractor_value(ractor)
+    ractor.respond_to?(:value) ? ractor.value : ractor.take
+  end
+
   it "parses and renders units in worker Ractors" do
     inputs = [
       "unitsml(km)",
@@ -26,7 +30,7 @@ RSpec.describe "UnitsML Ractor compatibility" do
         [formula.to_latex, formula.to_mathml, formula.to_xml,
          formula.to_html, formula.to_asciimath, formula.to_unicode]
       end
-    end.map(&:value)
+    end.map { |ractor| ractor_value(ractor) }
 
     expect(results).to eq(expected.values)
   end
@@ -41,7 +45,7 @@ RSpec.describe "UnitsML Ractor compatibility" do
         converted = quantity.convert_to("m")
         [converted.value.to_s, converted.formula.norm_text]
       end
-    end.map(&:value)
+    end.map { |ractor| ractor_value(ractor) }
 
     expect(results).to eq([
       ["1000/1", "m"],
@@ -63,7 +67,7 @@ RSpec.describe "UnitsML Ractor compatibility" do
           width: :long,
         )
       end
-    end.map(&:value)
+    end.map { |ractor| ractor_value(ractor) }
 
     expect(results).to eq(["2 centimeters", "3 centimeters"])
   end
@@ -77,7 +81,7 @@ RSpec.describe "UnitsML Ractor compatibility" do
         second = quantity.convert_to("m").value.to_s
         [position, first, second]
       end
-    end.map(&:value)
+    end.map { |ractor| ractor_value(ractor) }
 
     expect(results).to eq([
       [0, "201168/125", "201168/125"],
