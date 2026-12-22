@@ -211,7 +211,7 @@ module Unitsml
       dims.each { |dim| attributes.merge!(dim.xml_instances_hash(options)) }
       Model::Dimension.new(
         **attributes,
-        lutaml_register: Configuration.context.id,
+        lutaml_register: Configuration.lutaml_register_id,
       ).to_xml.force_encoding("UTF-8")
     end
 

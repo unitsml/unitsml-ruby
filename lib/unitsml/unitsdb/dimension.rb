@@ -28,13 +28,15 @@ module Unitsml
       end
 
       QUANTITY_KEYS.each do |key|
-        define_method("#{key}=") do |value|
-          register_quantity(key, value)
-        end
+        class_eval <<~RUBY, __FILE__, __LINE__ + 1
+          def #{key}=(value)
+            register_quantity(:#{key}, value)
+          end
 
-        define_method(key) do
-          @quantities[key]
-        end
+          def #{key}
+            @quantities[:#{key}]
+          end
+        RUBY
       end
 
       def dim_symbols
@@ -65,7 +67,7 @@ module Unitsml
         @quantities[key] = value
         @processed_keys << key.to_s
         dim_symbols = dimension_symbols_for(value)
-        return if Lutaml::Model::Utils.empty?(dim_symbols)
+        return if dim_symbols.nil? || dim_symbols.empty?
 
         @parsable = true
         dim_symbols.each { |dim_sym| @parsables[dim_sym.id] = id }

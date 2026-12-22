@@ -112,7 +112,7 @@ module Unitsml
       end
 
       def decompose_unit(u)
-        if u&.unit_name == "g" || Lutaml::Model::Utils.snake_case(u.system_type) == "si_base"
+        if u&.unit_name == "g" || snake_case(u.system_type) == "si_base"
           { unit: u, prefix: u&.prefix }
         elsif u.si_derived_bases.nil? || u.si_derived_bases.empty?
           { unit: Unit.new(UNKNOWN) }
@@ -191,7 +191,7 @@ module Unitsml
         attributes[:dimension_url] = "##{dim_id(dims)}" if dims
         xml = Model::Unit.new(
           **attributes,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         ).to_xml
         Xml::Formatter.format_unit(xml)
       end
@@ -200,7 +200,7 @@ module Unitsml
         name ||= unit_en_name(unit_instance(text)) || text
         Model::Units::Name.new(
           name: name,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
@@ -209,7 +209,7 @@ module Unitsml
           Model::Units::Symbol.new(
             type: lang,
             content: formula.public_send(:"to_#{lang.downcase}", options),
-            lutaml_register: Configuration.context.id,
+            lutaml_register: Configuration.lutaml_register_id,
           )
         end
       end
@@ -220,7 +220,7 @@ module Unitsml
           ret << Model::Units::System.new(
             name: "not_SI",
             type: "not_SI",
-            lutaml_register: Configuration.context.id,
+            lutaml_register: Configuration.lutaml_register_id,
           )
         end
         if units.any?(&:si_system_type?)
@@ -231,7 +231,7 @@ module Unitsml
           ret << Model::Units::System.new(
             name: "SI",
             type: (base ? "SI_base" : "SI_derived"),
-            lutaml_register: Configuration.context.id,
+            lutaml_register: Configuration.lutaml_register_id,
           )
         end
         ret
@@ -245,7 +245,7 @@ module Unitsml
         dimid2dimensions(dim_id)&.compact&.each { |u| dimension1(u, dim_attrs) }
         xml = Model::Dimension.new(
           dim_attrs,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         ).to_xml
         xml.force_encoding("UTF-8")
       end
@@ -256,7 +256,7 @@ module Unitsml
         dims_hash[underscore(dim_name).to_sym] = dim_klass.new(
           symbol: dim[:symbol],
           power_numerator: float_to_display(dim[:exponent]),
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
@@ -294,7 +294,7 @@ module Unitsml
       def prefix_xml(prefix, options)
         xml = Model::Prefix.new(
           prefix_attributes(prefix, options),
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         ).to_xml
         Xml::Formatter.format_prefix(xml)
       end
@@ -328,7 +328,7 @@ module Unitsml
                      end
         Model::Prefixes::Name.new(
           content: name_value,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
@@ -338,7 +338,7 @@ module Unitsml
           Model::Prefixes::Symbol.new(
             type: type,
             content: adapter.raw&.public_send(method_name, options),
-            lutaml_register: Configuration.context.id,
+            lutaml_register: Configuration.lutaml_register_id,
           )
         end
       end
@@ -353,12 +353,12 @@ module Unitsml
             attributes[:power_numerator] = unit.power_numerator.raw_value
           Model::Units::EnumeratedRootUnit.new(
             **attributes,
-            lutaml_register: Configuration.context.id,
+            lutaml_register: Configuration.lutaml_register_id,
           )
         end
         Model::Units::RootUnits.new(
           enumerated_root_unit: enum_root_units,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
@@ -382,7 +382,7 @@ module Unitsml
         dims.map { |u| dimension1(u, dim_attrs) }
         xml = Model::Dimension.new(
           **dim_attrs,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         ).to_xml
         xml.force_encoding("UTF-8")
       end
@@ -465,7 +465,7 @@ module Unitsml
           id: id,
           name: quantity_name(id),
           dimension_url: url,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         }
         attrs[:quantity_type] = quantity_type if quantity_type
         xml = Model::Quantity.new(**attrs).to_xml
@@ -477,7 +477,7 @@ module Unitsml
           next unless name.lang == "en"
 
           Model::Quantities::Name.new(content: name.value,
-                                      lutaml_register: Configuration.context.id)
+                                      lutaml_register: Configuration.lutaml_register_id)
         end
       end
 
@@ -494,6 +494,14 @@ module Unitsml
 
       def underscore(str)
         str.gsub(/([a-z])([A-Z])/, '\1_\2').downcase
+      end
+
+      # Ractor-safe replacement for Lutaml::Model::Utils.snake_case, whose
+      # memoization writes class/module instance variables.
+      def snake_case(str)
+        str.to_s.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
+          .gsub(/([a-z\d])([A-Z])/, '\1_\2')
+          .downcase
       end
 
       def set_to_fence(set)

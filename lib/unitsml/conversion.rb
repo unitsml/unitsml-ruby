@@ -322,7 +322,7 @@ module Unitsml
       bases = record.root_units if bases.nil? || bases.empty?
       if bases.nil? || bases.empty?
         system = record.unit_system_reference&.first&.id.to_s
-        if Lutaml::Model::Utils.snake_case(system) == "si_base"
+        if Unitsml::Utility.snake_case(system) == "si_base"
           return [Rational(1),
                   Rational(0)]
         end

@@ -6,7 +6,7 @@ module Unitsml
       include Unitsml::Unitsdb::Finders
 
       def dimensions=(value)
-        super(value.map { |d| Dimension.new(d.to_hash) })
+        super(value.map { |d| Dimension.from_hash(d.to_hash) })
       end
 
       def find_by_vector(vector)

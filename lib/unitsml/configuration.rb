@@ -18,6 +18,14 @@ module Unitsml
       CONTEXT_ID
     end
 
+    def main_ractor?
+      !defined?(Ractor) || Ractor.current == Ractor.main
+    end
+
+    def lutaml_register_id
+      main_ractor? ? context.id : nil
+    end
+
     def context(force_populate: false)
       existing = ::Unitsdb::Config.find_context(context_id)
       return existing if existing && !force_populate

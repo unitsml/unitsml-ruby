@@ -19,30 +19,38 @@ module Unitsml
 
     class << self
       def units
-        cache[:units] ||= Units.new(
-          units: database.units,
-          lutaml_register: Configuration.context.id,
-        )
+        cache[:units] ||= begin
+          source = database.units
+          unless Configuration.main_ractor?
+            source = source.map do |unit|
+              unit.is_a?(Unit) ? unit : Unit.from_hash(unit.to_hash)
+            end
+          end
+          Units.new(
+            units: source,
+            lutaml_register: Configuration.lutaml_register_id,
+          )
+        end
       end
 
       def prefixes
         cache[:prefixes] ||= Prefixes.new(
           prefixes: database.prefixes,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
       def dimensions
         cache[:dimensions] ||= Dimensions.new(
           dimensions: database.dimensions,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
       def quantities
         cache[:quantities] ||= Quantities.new(
           quantities: database.quantities,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
@@ -79,6 +87,8 @@ module Unitsml
       # `Database.from_db(data_dir, ...)` internally, and so does the
       # fallback.
       def load_database
+        return Database.from_db(database_path) unless Configuration.main_ractor?
+
         context_id = Configuration.context.id
 
         ::Unitsdb.database(context: context_id)
