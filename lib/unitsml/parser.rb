@@ -84,8 +84,9 @@ module Unitsml
     # rescue clause names it.
     def parse_tree
       artifact = self.class.artifact
+      mode = defined?(Ractor) && Ractor.current != Ractor.main ? :ruby : :native
       begin
-        artifact.parse("expression", text)
+        artifact.parse("expression", text, mode: mode)
       rescue ::Parsanol::ParseFailed
         raise Errors::ParseError.new(text)
       end
