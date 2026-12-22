@@ -211,7 +211,7 @@ module Unitsml
       dims.each { |dim| attributes.merge!(dim.xml_instances_hash(options)) }
       Model::Dimension.new(
         **attributes,
-        lutaml_register: Configuration.context.id,
+        lutaml_register: Configuration.lutaml_register_id,
       ).to_xml.force_encoding("UTF-8")
     end
 
@@ -291,7 +291,7 @@ module Unitsml
       math.ordered = true
       math.element_order ||= []
       mathml_instances(options).each { |rendered| process_value(math, rendered) }
-      math.to_xml(register: mml_v4_context.id)
+      math.to_xml(register: mml_v4_register_id)
         .gsub(%r{&amp;(.*?)(?=</)}, '&\1')
         .force_encoding("UTF-8")
     end

@@ -69,7 +69,7 @@ module Unitsml
       }
       Model::DimensionQuantities.const_get(modelize(element_name)).new(
         **attributes,
-        lutaml_register: Configuration.context.id,
+        lutaml_register: Configuration.lutaml_register_id,
       )
     end
 

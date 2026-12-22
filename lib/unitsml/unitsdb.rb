@@ -15,67 +15,69 @@ module Unitsml
     autoload :Prefixes, "unitsml/unitsdb/prefixes"
     autoload :Quantities, "unitsml/unitsdb/quantities"
 
-    class << self
-      CACHE_INSTANCE_VARIABLES = %i[
-        @units
-        @prefixes
-        @dimensions
-        @quantities
-        @prefixes_array
-        @sized_prefixes
-        @database
-      ].freeze
+    CACHE_SLOT = :__unitsml_unitsdb_cache__
 
+    class << self
       def units
-        @units ||= Units.new(
-          units: database.units,
-          lutaml_register: Configuration.context.id,
-        )
+        cache[:units] ||= begin
+          source = database.units
+          unless Configuration.main_ractor?
+            source = source.map do |unit|
+              unit.is_a?(Unit) ? unit : Unit.from_hash(unit.to_hash)
+            end
+          end
+          Units.new(
+            units: source,
+            lutaml_register: Configuration.lutaml_register_id,
+          )
+        end
       end
 
       def prefixes
-        @prefixes ||= Prefixes.new(
+        cache[:prefixes] ||= Prefixes.new(
           prefixes: database.prefixes,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
       def dimensions
-        @dimensions ||= Dimensions.new(
+        cache[:dimensions] ||= Dimensions.new(
           dimensions: database.dimensions,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
       def quantities
-        @quantities ||= Quantities.new(
+        cache[:quantities] ||= Quantities.new(
           quantities: database.quantities,
-          lutaml_register: Configuration.context.id,
+          lutaml_register: Configuration.lutaml_register_id,
         )
       end
 
       def prefixes_array
-        @prefixes_array ||= prefixes.ascii_symbols.sort_by(&:length)
+        cache[:prefixes_array] ||= prefixes.ascii_symbols.sort_by(&:length)
       end
 
       def prefixes_by_size(size)
-        @sized_prefixes ||= {}
-        return @sized_prefixes[size] if @sized_prefixes.key?(size)
+        sized = cache[:sized_prefixes] ||= {}
+        return sized[size] if sized.key?(size)
 
-        @sized_prefixes[size] = prefixes_array.select { |p| p.size == size }
+        sized[size] = prefixes_array.select { |p| p.size == size }
       end
 
       def database
-        @database ||= load_database
+        cache[:database] ||= load_database
       end
 
       def reset_caches
-        CACHE_INSTANCE_VARIABLES.each do |ivar|
-          remove_instance_variable(ivar) if instance_variable_defined?(ivar)
-        end
+        Thread.current[CACHE_SLOT] = nil
       end
 
       private
+
+      def cache
+        Thread.current[CACHE_SLOT] ||= {}
+      end
 
       # Delegates to the upstream loader, falling back to the UnitsML
       # Database subclass when the upstream cannot satisfy the request
@@ -84,6 +86,8 @@ module Unitsml
       # `Database.from_db(data_dir, ...)` internally, and so does the
       # fallback.
       def load_database
+        return Database.from_db(database_path) unless Configuration.main_ractor?
+
         context_id = Configuration.context.id
 
         ::Unitsdb.database(context: context_id)

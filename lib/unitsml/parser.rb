@@ -4,6 +4,8 @@ module Unitsml
   # Parses AsciiUnits expressions through the asciiunits PARG artifact
   # (github.com/unitsml/asciiunits) into the Formula object model.
   class Parser
+    ARTIFACT_SLOT = :__unitsml_parser_artifact__
+
     attr_accessor :text
 
     def initialize(text)
@@ -26,7 +28,7 @@ module Unitsml
 
     class << self
       def artifact
-        @artifact ||= load_artifact
+        Thread.current[ARTIFACT_SLOT] ||= load_artifact
       end
 
       private
@@ -40,13 +42,27 @@ module Unitsml
       end
 
       def check_artifact_version
-        return if Gem::Version.new(Asciiunits::VERSION) >= Gem::Version.new("0.1.8")
+        return if version_at_least?(Asciiunits::VERSION, "0.1.8")
 
         raise Errors::PargLoadError.new(
           "the asciiunits gem",
           "complete short-name tokens require asciiunits >= 0.1.8; " \
           "loaded #{Asciiunits::VERSION}",
         )
+      end
+
+      # Avoid Gem::Version, whose class variables are not accessible from
+      # non-main Ractors.
+      def version_at_least?(actual, required)
+        actual_parts = actual.to_s.split(".").map(&:to_i)
+        required_parts = required.to_s.split(".").map(&:to_i)
+        [actual_parts.length, required_parts.length].max.times do |index|
+          left = actual_parts[index] || 0
+          right = required_parts[index] || 0
+          return true if left > right
+          return false if left < right
+        end
+        true
       end
     end
 

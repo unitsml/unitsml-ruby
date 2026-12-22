@@ -5,11 +5,25 @@ require "unitsdb"
 module Unitsml
   module Configuration
     CONTEXT_ID = :unitsml_ruby
+    REGISTRY_SLOT = :__unitsml_configuration_registry__
+    BOOTSTRAP_SLOT = :__unitsml_configuration_bootstrapping__
+    MODEL_CONSTANTS = %i[
+      Database Dimension DimensionDetails Dimensions PrefixReference Prefixes
+      Quantities Unit Units
+    ].freeze
 
     module_function
 
     def context_id
       CONTEXT_ID
+    end
+
+    def main_ractor?
+      !defined?(Ractor) || Ractor.current == Ractor.main
+    end
+
+    def lutaml_register_id
+      main_ractor? ? context.id : :default
     end
 
     def context(force_populate: false)
@@ -28,11 +42,21 @@ module Unitsml
     end
 
     def registered_models
-      @registered_models ||= {}
+      Thread.current[REGISTRY_SLOT] ||= {}
+    end
+
+    def ensure_models_registered!
+      return if Thread.current[BOOTSTRAP_SLOT]
+
+      Thread.current[BOOTSTRAP_SLOT] = true
+      MODEL_CONSTANTS.each { |name| Unitsml::Unitsdb.const_get(name) }
+    ensure
+      Thread.current[BOOTSTRAP_SLOT] = false
     end
 
     def build_context
       ::Unitsdb::Config.context # ensure unitsdb context exists
+      ensure_models_registered!
 
       substitutions = registered_models.each_value.map do |klass|
         { from_type: klass.superclass, to_type: klass }

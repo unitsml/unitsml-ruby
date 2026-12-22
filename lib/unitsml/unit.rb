@@ -111,7 +111,7 @@ module Unitsml
     end
 
     def downcase_system_type
-      Lutaml::Model::Utils.snake_case(system_type)
+      Utility.snake_case(system_type)
     end
 
     private
