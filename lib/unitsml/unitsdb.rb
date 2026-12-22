@@ -16,6 +16,8 @@ module Unitsml
     autoload :Quantities, "unitsml/unitsdb/quantities"
 
     CACHE_SLOT = :__unitsml_unitsdb_cache__
+    UNITSDB_DATA_DIR = ::Unitsdb.data_dir.dup.freeze
+    UNITSDB_LOADER = ::Unitsdb::Database::Loader
 
     class << self
       def units
@@ -86,7 +88,9 @@ module Unitsml
       # `Database.from_db(data_dir, ...)` internally, and so does the
       # fallback.
       def load_database
-        return Database.from_db(database_path) unless Configuration.main_ractor?
+        unless Configuration.main_ractor?
+          return Database.from_hash(UNITSDB_LOADER.load(database_path))
+        end
 
         context_id = Configuration.context.id
 
@@ -97,7 +101,9 @@ module Unitsml
       end
 
       def database_path
-        ::Unitsdb.data_dir
+        return ::Unitsdb.data_dir if Configuration.main_ractor?
+
+        UNITSDB_DATA_DIR
       end
     end
   end
