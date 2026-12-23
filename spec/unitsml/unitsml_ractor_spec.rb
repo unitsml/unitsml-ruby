@@ -81,6 +81,12 @@ RSpec.describe Unitsml do
       Array.new(2) { |index| ractor_value(memoized_in_ractor(index)) }
     end
 
+    # Concurrent Ractors and worker-Ractor Fibers hang or crash on the macOS
+    # and Windows CI runners; the Linux legs exercise them.
+    def linux_ractor_ci?
+      !Gem.win_platform? && !RUBY_PLATFORM.include?("darwin")
+    end
+
     def concurrent_renderer(input)
       Ractor.new(input) do |text|
         formula = Unitsml.parse(text)
@@ -135,7 +141,7 @@ RSpec.describe Unitsml do
     end
 
     it "renders concurrently in multiple worker Ractors" do
-      skip "Concurrent Ractors are unstable on Windows" if Gem.win_platform?
+      skip "Concurrent Ractors are Linux-only in CI" unless linux_ractor_ci?
 
       inputs = ["unitsml(km)", "unitsml(degC)"]
       ractors = inputs.map { |input| concurrent_renderer(input) }
@@ -144,7 +150,7 @@ RSpec.describe Unitsml do
     end
 
     it "shares the thread cache across Fibers in a worker Ractor" do
-      skip "Worker Ractor Fibers are unstable on Windows" if Gem.win_platform?
+      skip "Worker Ractor Fibers are Linux-only in CI" unless linux_ractor_ci?
 
       expect(ractor_value(fiber_cache_shared_in_ractor)).to be(true)
     end
