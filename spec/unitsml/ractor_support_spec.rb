@@ -14,7 +14,7 @@ RSpec.describe Unitsml::RactorSupport do
         Ractor.respond_to?(:new)
 
       # Ractor blocks do not see described_class from the example group.
-      value = Ractor.new { Unitsml::RactorSupport.main_ractor? }.value # rubocop:disable RSpec/DescribedClass
+      value = ractor_value(Ractor.new { Unitsml::RactorSupport.main_ractor? }) # rubocop:disable RSpec/DescribedClass
       expect(value).to be(false)
     end
   end
