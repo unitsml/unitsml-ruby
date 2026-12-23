@@ -45,17 +45,17 @@ module Unitsml
     # active.
     def with_register(register)
       register = Register.new(register) unless register.is_a?(Register)
-      previous = Thread.current[REGISTER_KEY]
-      Thread.current[REGISTER_KEY] = register
+      previous = RactorSupport.cache_read(REGISTER_KEY)
+      RactorSupport.cache_write(REGISTER_KEY, register)
       begin
         yield register
       ensure
-        Thread.current[REGISTER_KEY] = previous
+        RactorSupport.cache_write(REGISTER_KEY, previous)
       end
     end
 
     def current_register
-      Thread.current[REGISTER_KEY]
+      RactorSupport.cache_read(REGISTER_KEY)
     end
 
     def walk(node, sign, definitions: nil)
@@ -299,7 +299,7 @@ module Unitsml
     MEMO_LIMIT = 4096
 
     def memoized(kind, record, power)
-      memo = (Thread.current[MEMO_SLOT] ||= {})
+      memo = RactorSupport.cache_fetch(MEMO_SLOT) { {} }
       key = [kind, Unitsml::Unitsdb.database.object_id,
              record_identity(record), power]
       return memo[key] if memo.key?(key)

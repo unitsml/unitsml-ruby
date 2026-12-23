@@ -19,11 +19,13 @@ module Unitsml
 
     # The unitsdb-locale gem's sealed conformance corpus.
     def corpus
-      Thread.current[CORPUS_SLOT] ||= UnitsdbLocale::Corpus.load(corpus_dir)
+      RactorSupport.cache_fetch(CORPUS_SLOT) do
+        UnitsdbLocale::Corpus.load(corpus_dir)
+      end
     end
 
     def corpus_dir
-      Thread.current[CORPUS_DIR_SLOT] ||= begin
+      RactorSupport.cache_fetch(CORPUS_DIR_SLOT) do
         source = UnitsdbLocale::Formatter.instance_method(:format).source_location&.first
         if source
           File.expand_path("../../conformance", File.dirname(source))
@@ -39,18 +41,20 @@ module Unitsml
     # caller's locale data source (the model is provider-agnostic). Set a
     # callable once, or pass the category per call.
     def configure_plural_source(callable)
-      Thread.current[PLURAL_SOURCE_SLOT] = callable
+      RactorSupport.cache_write(PLURAL_SOURCE_SLOT, callable)
     end
 
     def plural_category(number, locale)
-      source = Thread.current[PLURAL_SOURCE_SLOT]
+      source = RactorSupport.cache_read(PLURAL_SOURCE_SLOT)
       raise NotImplementedError, "no plural-category source configured" unless source
 
       source.call(number, locale)
     end
 
     def formatter
-      Thread.current[FORMATTER_SLOT] ||= UnitsdbLocale::Formatter.new(corpus)
+      RactorSupport.cache_fetch(FORMATTER_SLOT) do
+        UnitsdbLocale::Formatter.new(corpus)
+      end
     end
 
     # A parsed unit as the model's identity: {unit: "u:gram", prefix: "p:kilo",

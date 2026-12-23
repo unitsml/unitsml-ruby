@@ -11,6 +11,6 @@ on:
 
 jobs:
   rake:
-    uses: metanorma/ci/.github/workflows/dependent-rake.yml@main
+    uses: metanorma/ci/.github/workflows/dependent-rake.yml@8c2cdf0221de2ac1951b84ad66e623fee35f2e4f # main
     with:
       command: bundle exec rspec

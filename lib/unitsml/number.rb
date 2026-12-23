@@ -21,26 +21,26 @@ module Unitsml
         value == other&.value
     end
 
-    def to_mathml(_options)
+    def to_mathml(_options = {})
       matched_value = value&.match(/-?(.+)/)
       mn_value = matched_value ? matched_value[1] : value
       mn_tag = mml_v4_new(:mn, value: mn_value)
       value.start_with?("-") ? mrow_hash(mn_tag) : mn_hash(mn_tag)
     end
 
-    def to_html(_options)
+    def to_html(_options = {})
       value.sub("-", "&#x2212;")
     end
 
-    def to_latex(_options)
+    def to_latex(_options = {})
       value
     end
 
-    def to_asciimath(_options)
+    def to_asciimath(_options = {})
       value
     end
 
-    def to_unicode(_options)
+    def to_unicode(_options = {})
       value
     end
 

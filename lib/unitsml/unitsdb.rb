@@ -72,13 +72,13 @@ module Unitsml
       end
 
       def reset_caches
-        Thread.current[CACHE_SLOT] = nil
+        RactorSupport.cache_delete(CACHE_SLOT)
       end
 
       private
 
       def cache
-        Thread.current[CACHE_SLOT] ||= {}
+        RactorSupport.cache_fetch(CACHE_SLOT) { {} }
       end
 
       # Delegates to the upstream loader, falling back to the UnitsML

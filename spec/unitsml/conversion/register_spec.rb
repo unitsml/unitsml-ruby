@@ -108,25 +108,25 @@ RSpec.describe Unitsml::Conversion::Register do
     end
 
     it "restores an absent ambient register after the outer block" do
-      expect(Thread.current[key]).to be_nil
+      expect(Unitsml::Conversion.current_register).to be_nil
       with_register([entry]) do
         expect(rejected?([entry.merge("factor" => "0")])).to be(true)
       end
-      expect(Thread.current[key]).to be_nil
+      expect(Unitsml::Conversion.current_register).to be_nil
     end
 
     it "restores a pre-existing ambient register after the outer block" do
       ambient = described_class.new([entry.merge("factor" => "25")])
-      Thread.current[key] = ambient
+      Unitsml::RactorSupport.cache_write(key, ambient)
       with_register([entry]) { expect(rejected?({})).to be(true) }
-      expect(Thread.current[key]).to equal(ambient)
+      expect(Unitsml::Conversion.current_register).to equal(ambient)
     ensure
-      Thread.current[key] = nil
+      Unitsml::RactorSupport.cache_delete(key)
     end
 
     it "leaves the ambient state alone when the outermost one is rejected" do
       expect(rejected?([entry.merge("factor" => "-1")])).to be(true)
-      expect(Thread.current[key]).to be_nil
+      expect(Unitsml::Conversion.current_register).to be_nil
     end
 
     def other_thread_view

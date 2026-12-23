@@ -42,7 +42,7 @@ module Unitsml
 
     class << self
       def artifact
-        Thread.current[ARTIFACT_SLOT] ||= load_artifact
+        RactorSupport.cache_fetch(ARTIFACT_SLOT) { load_artifact }
       end
 
       private
@@ -82,9 +82,15 @@ module Unitsml
 
     # The artifact is loaded first, so Parsanol is defined by the time the
     # rescue clause names it.
+    #
+    # Worker Ractors parse with the pure-Ruby engine: the native/FFI engine's
+    # handles and buffers are process-level state. The pure-Ruby engine is
+    # slower (~16x; see scripts/benchmark_ractor_parser.rb and the "Ractor
+    # support" section of docs/README.adoc); revisit when the native engine
+    # becomes Ractor-safe.
     def parse_tree
       artifact = self.class.artifact
-      mode = defined?(Ractor) && Ractor.current != Ractor.main ? :ruby : :native
+      mode = RactorSupport.worker_ractor? ? :ruby : :native
       begin
         artifact.parse("expression", text, mode: mode)
       rescue ::Parsanol::ParseFailed

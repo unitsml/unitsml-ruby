@@ -57,6 +57,34 @@ The standard Ruby runtime path goes through `::Unitsdb.database`. When
 the packaged YAML files in the `unitsdb-ruby` gem's `vendor/unitsdb`
 directory, rather than a `vendor/unitsdb` directory in this repository.
 
+== Ractor support
+
+UnitsML can be used from worker Ractors (`Ractor.new`). The Ractor-specific
+knowledge lives in `Unitsml::RactorSupport`:
+
+* `main_ractor?` / `worker_ractor?` replace repeated
+  `Ractor.current == Ractor.main` checks.
+* Per-thread caches (the parser artifact, the UnitsDB database, the
+  localization corpus, the conversion memo) are stored in thread variables
+  through `RactorSupport.cache_*`. Thread variables are thread-local like the
+  former `Thread.current[]` slots but, unlike fiber-local slots, are shared by
+  every Fiber of the thread, so a Fiber inside a worker Ractor does not reload
+  the artifact or database.
+* `LutamlDefaultsCompat` reuses the default methods the main Ractor already
+  compiled when Lutaml compiles them on demand in a worker Ractor.
+
+Worker Ractors parse with the pure-Ruby parser engine; the native/FFI
+engine's handles and buffers are process-level state and are not Ractor-safe.
+The pure-Ruby engine costs parse throughput: measured with
+`scripts/benchmark_ractor_parser.rb` on Ruby 4.0.7, the native engine runs at
+about 2 ms per expression while the pure-Ruby engine runs at about 33 ms per
+expression (~16x slower). This tradeoff is revisited when the native engine
+becomes Ractor-safe.
+
+The Ractor specs (`spec/unitsml/unitsml_ractor_spec.rb`) cover rendering,
+conversion, localization, per-thread cache isolation, concurrent worker
+Ractors, and the shared cache across Fibers within a worker Ractor.
+
 
 == Usage
 

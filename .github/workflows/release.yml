@@ -1,10 +1,7 @@
 name: release
 
 permissions:
-  contents: write
-  packages: write
-  id-token: write
-  pull-requests: write
+  contents: read
 
 on:
   workflow_dispatch:
@@ -26,7 +23,11 @@ on:
 
 jobs:
   release:
-    uses: metanorma/ci/.github/workflows/rubygems-release.yml@main
+    permissions:
+      contents: write
+      id-token: write
+      pull-requests: write
+    uses: metanorma/ci/.github/workflows/rubygems-release.yml@8c2cdf0221de2ac1951b84ad66e623fee35f2e4f # main
     with:
       next_version: ${{ github.event.inputs.next_version }}
       submodules: true

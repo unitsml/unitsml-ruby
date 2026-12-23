@@ -27,7 +27,7 @@ module Unitsml
       dim_instance.public_send(dim_instance.processed_keys.last).symbols.first
     end
 
-    def to_mathml(options)
+    def to_mathml(options = {})
       # MathML key's value in unitsdb/dimensions.yaml
       # file includes mi tags only.
       value = mml_v4_from_xml(:mi, dim_symbols.mathml)
@@ -40,19 +40,19 @@ module Unitsml
       { method_name: method_name, value: value }
     end
 
-    def to_latex(options)
+    def to_latex(options = {})
       power_numerator_generic_code(:latex, options)
     end
 
-    def to_asciimath(options)
+    def to_asciimath(options = {})
       power_numerator_generic_code(:ascii, options)
     end
 
-    def to_unicode(options)
+    def to_unicode(options = {})
       power_numerator_generic_code(:unicode, options)
     end
 
-    def to_html(options)
+    def to_html(options = {})
       value = dim_symbols.html
       value = "#{value}#{html_numerator_conversion(options)}" if power_numerator
       value
@@ -62,7 +62,7 @@ module Unitsml
       "#{dimension_name.split('_').last}#{power_numerator&.raw_value}"
     end
 
-    def to_xml(_)
+    def to_xml(_options = {})
       attributes = {
         symbol: dim_instance.processed_symbol,
         power_numerator: power_numerator&.raw_value || 1,
