@@ -76,29 +76,12 @@ module Unitsml
             [node["int_exp"], Extender.new(text(node["extender"])),
              node["sequence"]],
           )
-        when %w[extender power_numerator sequence unit]
+        when %w[extender power_numerator sequence unit],
+             %w[extender power_numerator prefix sequence unit],
+             %w[extender prefix sequence unit],
+             %w[extender sequence unit]
           Formula.new(
-            [Unit.new(text(node["unit"]), node["power_numerator"]),
-             Extender.new(text(node["extender"])),
-             node["sequence"]],
-          )
-        when %w[extender power_numerator prefix sequence unit]
-          Formula.new(
-            [Unit.new(text(node["unit"]), node["power_numerator"],
-                      prefix: Prefix.new(text(node["prefix"]))),
-             Extender.new(text(node["extender"])),
-             node["sequence"]],
-          )
-        when %w[extender prefix sequence unit]
-          Formula.new(
-            [Unit.new(text(node["unit"]),
-                      prefix: Prefix.new(text(node["prefix"]))),
-             Extender.new(text(node["extender"])),
-             node["sequence"]],
-          )
-        when %w[extender sequence unit]
-          Formula.new(
-            [Unit.new(text(node["unit"])),
+            [unit_node(node),
              Extender.new(text(node["extender"])),
              node["sequence"]],
           )
@@ -129,34 +112,23 @@ module Unitsml
         when %w[close_paren int_exp open_paren]
           Fenced.new(text(node["open_paren"]), node["int_exp"],
                      text(node["close_paren"]))
-        when %w[power_numerator unit]
-          Unit.new(text(node["unit"]), node["power_numerator"])
-        when %w[power_numerator prefix unit]
-          Unit.new(text(node["unit"]), node["power_numerator"],
-                   prefix: Prefix.new(text(node["prefix"])))
-        when %w[prefix sequence unit]
+        when %w[power_numerator unit], %w[power_numerator prefix unit],
+             %w[prefix unit], %w[unit]
+          unit_node(node)
+        when %w[prefix sequence unit], %w[sequence unit]
           Formula.new(
-            [Unit.new(text(node["unit"]),
-                      prefix: Prefix.new(text(node["prefix"]))),
-             node["sequence"]],
+            [unit_node(node), node["sequence"]],
           )
         when %w[sequence sqrt]
           Formula.new(
             [Sqrt.new(node["sqrt"]), node["sequence"]],
-          )
-        when %w[sequence unit]
-          Formula.new(
-            [Unit.new(text(node["unit"])), node["sequence"]],
           )
         when %w[implicit_extended sequence]
           Formula.new(
             [node["implicit_extended"], node["sequence"]],
           )
         when %w[prefix] then Prefix.new(text(node["prefix"]))
-        when %w[prefix unit]
-          Unit.new(text(node["unit"]), prefix: Prefix.new(text(node["prefix"])))
         when %w[sqrt] then Sqrt.new(node["sqrt"])
-        when %w[unit] then Unit.new(text(node["unit"]))
         else
           # The Parslet Transform leaves unmatched key combinations as raw
           # hashes with symbol keys (e.g. {sqrt:, sequence:}); mirror that.
@@ -170,6 +142,13 @@ module Unitsml
         slice.is_a?(Hash) ? slice.fetch("value") : slice.to_s
       end
       # rubocop:enable Metrics/MethodLength, Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
+
+      # A unit node with optional power numerator and prefix; the case arms
+      # above differ only in which of these keys the artifact tree carries.
+      def unit_node(node)
+        prefix = node["prefix"] && Prefix.new(text(node["prefix"]))
+        Unit.new(text(node["unit"]), node["power_numerator"], prefix: prefix)
+      end
 
       def set_to_fence(set)
         return set if set.is_a?(Fenced)

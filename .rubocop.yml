@@ -14,5 +14,4 @@ plugins:
 AllCops:
   TargetRubyVersion: 3.0
   Exclude:
-    - 'unitsdb/**/*'
     - 'vendor/**/*'

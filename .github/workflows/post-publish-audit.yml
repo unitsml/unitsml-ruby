@@ -1,0 +1,44 @@
+name: post-publish-audit
+
+# After a GitHub release is published, verify the gem on RubyGems
+# actually installs, reports the released version and renders a unit
+# expression.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: "ruby"
+
+      - name: Install the published gem
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          version="${RELEASE_TAG#v}"
+          echo "Installing unitsml ${version} from RubyGems"
+          gem install unitsml -v "$version" --no-document
+
+      - name: Smoke render the published gem
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -eu
+          ruby -e '
+            require "unitsml"
+            wanted = ENV.fetch("RELEASE_TAG").delete_prefix("v")
+            abort "version mismatch: #{Unitsml::VERSION} != #{wanted}" unless Unitsml::VERSION == wanted
+            formula = Unitsml.parse("unitsml(km)")
+            abort "unexpected asciimath: #{formula.to_asciimath}" unless formula.to_asciimath == "km"
+            abort "unexpected latex: #{formula.to_latex}" unless formula.to_latex == "k\\ensuremath{\\mathrm{m}}"
+            abort "empty xml" if formula.to_xml.empty?
+            puts "unitsml #{Unitsml::VERSION} OK: smoke render passed"
+          '

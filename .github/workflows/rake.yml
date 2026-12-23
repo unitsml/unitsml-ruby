@@ -8,7 +8,7 @@ on:
 
 jobs:
   rake:
-    uses: metanorma/ci/.github/workflows/generic-rake.yml@main
+    uses: metanorma/ci/.github/workflows/generic-rake.yml@8c2cdf0221de2ac1951b84ad66e623fee35f2e4f # main
     with:
       before-setup-ruby: |
         mkdir -p .bundle

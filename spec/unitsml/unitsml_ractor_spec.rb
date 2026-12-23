@@ -5,8 +5,7 @@ require "spec_helper"
 RSpec.describe Unitsml do
   context "with worker Ractors" do
     before do
-      skip "Ractor is required" unless defined?(Ractor) &&
-        Ractor.respond_to?(:new)
+      skip_unsupported_worker_ractor!
     end
 
     def ractor_value(ractor)
@@ -81,6 +80,38 @@ RSpec.describe Unitsml do
       Array.new(2) { |index| ractor_value(memoized_in_ractor(index)) }
     end
 
+    # Concurrent Ractors and worker-Ractor Fibers hang or crash on the macOS
+    # and Windows CI runners; the Linux legs exercise them.
+    def linux_ractor_ci?
+      !Gem.win_platform? && !RUBY_PLATFORM.include?("darwin")
+    end
+
+    def concurrent_renderer(input)
+      Ractor.new(input) do |text|
+        formula = Unitsml.parse(text)
+        [
+          formula.to_latex,
+          formula.to_mathml,
+          formula.to_xml,
+          formula.to_html,
+          formula.to_asciimath,
+          formula.to_unicode,
+        ]
+      end
+    end
+
+    def fiber_cache_shared_in_ractor
+      Ractor.new do
+        first = Fiber.new do
+          [Unitsml::Parser.artifact, Unitsml::Unitsdb.database]
+        end.resume
+        second = Fiber.new do
+          [Unitsml::Parser.artifact, Unitsml::Unitsdb.database]
+        end.resume
+        first.zip(second).all? { |left, right| left.equal?(right) }
+      end
+    end
+
     it "parses and renders units in worker Ractors" do
       inputs = render_inputs
       results = inputs.map { |input| ractor_value(render_in_ractor(input)) }
@@ -106,6 +137,21 @@ RSpec.describe Unitsml do
     it "keeps conversion memoization and cache resets local to each Ractor" do
       expected = Array.new(2) { |i| [i, "201168/125", "201168/125"] }
       expect(memo_results).to eq(expected)
+    end
+
+    it "renders concurrently in multiple worker Ractors" do
+      skip "Concurrent Ractors are Linux-only in CI" unless linux_ractor_ci?
+
+      inputs = ["unitsml(km)", "unitsml(degC)"]
+      ractors = inputs.map { |input| concurrent_renderer(input) }
+      results = ractors.map { |ractor| ractor_value(ractor) }
+      expect(results).to eq(inputs.map { |input| rendered_in_main(input) })
+    end
+
+    it "shares the thread cache across Fibers in a worker Ractor" do
+      skip "Worker Ractor Fibers are Linux-only in CI" unless linux_ractor_ci?
+
+      expect(ractor_value(fiber_cache_shared_in_ractor)).to be(true)
     end
   end
 end

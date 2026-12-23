@@ -18,8 +18,6 @@ module Unitsml
   # Parses AsciiUnits expressions through the asciiunits PARG artifact
   # (github.com/unitsml/asciiunits) into the Formula object model.
   class Parser
-    ARTIFACT_SLOT = :__unitsml_parser_artifact__
-
     attr_accessor :text
 
     def initialize(text)
@@ -41,11 +39,11 @@ module Unitsml
     end
 
     class << self
+      # The artifact of the current thread's Context (shared by the Fibers of
+      # that thread, never across Ractors).
       def artifact
-        Thread.current[ARTIFACT_SLOT] ||= load_artifact
+        Context.current.artifact
       end
-
-      private
 
       def load_artifact
         require "asciiunits"
@@ -54,6 +52,8 @@ module Unitsml
       rescue LoadError => e
         raise Errors::PargLoadError.new("the asciiunits gem", e.message)
       end
+
+      private
 
       def check_artifact_version
         return if version_at_least?(Asciiunits::VERSION, "0.1.8")
@@ -82,9 +82,15 @@ module Unitsml
 
     # The artifact is loaded first, so Parsanol is defined by the time the
     # rescue clause names it.
+    #
+    # Worker Ractors parse with the pure-Ruby engine: the native/FFI engine's
+    # handles and buffers are process-level state. The pure-Ruby engine is
+    # slower (~16x; see scripts/benchmark_ractor_parser.rb and the "Ractor
+    # support" section of docs/README.adoc); revisit when the native engine
+    # becomes Ractor-safe.
     def parse_tree
       artifact = self.class.artifact
-      mode = defined?(Ractor) && Ractor.current != Ractor.main ? :ruby : :native
+      mode = RactorSupport.worker_ractor? ? :ruby : :native
       begin
         artifact.parse("expression", text, mode: mode)
       rescue ::Parsanol::ParseFailed

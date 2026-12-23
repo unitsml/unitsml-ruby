@@ -80,8 +80,6 @@ Layout/IndentationWidth:
 Layout/LineLength:
   Exclude:
     - 'lib/unitsml/formula.rb'
-    - 'lib/unitsml/intermediate_exp_rules.rb'
-    - 'lib/unitsml/parse.rb'
     - 'lib/unitsml/parser.rb'
     - 'lib/unitsml/unit.rb'
     - 'lib/unitsml/unitsdb/dimensions.rb'
@@ -108,7 +106,6 @@ Metrics/AbcSize:
   Exclude:
     - 'lib/unitsml/fenced.rb'
     - 'lib/unitsml/formula.rb'
-    - 'lib/unitsml/parse.rb'
     - 'lib/unitsml/parser.rb'
     - 'lib/unitsml/unit.rb'
     - 'lib/unitsml/utility.rb'
@@ -118,7 +115,6 @@ Metrics/AbcSize:
 Metrics/CyclomaticComplexity:
   Exclude:
     - 'lib/unitsml/formula.rb'
-    - 'lib/unitsml/parse.rb'
     - 'lib/unitsml/parser.rb'
     - 'lib/unitsml/utility.rb'
 
@@ -136,7 +132,6 @@ Metrics/ParameterLists:
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/unitsml/parse.rb'
     - 'lib/unitsml/parser.rb'
     - 'lib/unitsml/utility.rb'
 
@@ -176,7 +171,6 @@ RSpec/ContextWording:
     - 'spec/unitsml/conv/plurimath_spec.rb'
     - 'spec/unitsml/conv/unicode_spec.rb'
     - 'spec/unitsml/conv/xml_spec.rb'
-    - 'spec/unitsml/parse_spec.rb'
     - 'spec/unitsml/parser_spec.rb'
 
 # Offense count: 15
@@ -194,13 +188,11 @@ RSpec/RepeatedExampleGroupBody:
     - 'spec/unitsml/conv/asciimath_spec.rb'
     - 'spec/unitsml/conv/unicode_spec.rb'
     - 'spec/unitsml/conv/xml_spec.rb'
-    - 'spec/unitsml/parse_spec.rb'
 
 # Offense count: 4
 RSpec/RepeatedExampleGroupDescription:
   Exclude:
     - 'spec/unitsml/conv/mathml_spec.rb'
-    - 'spec/unitsml/parse_spec.rb'
 
 # Offense count: 7
 # Configuration parameters: CustomTransform, IgnoreMethods, IgnoreMetadata, InflectorPath, EnforcedInflector.
@@ -245,7 +237,6 @@ Style/OptionalBooleanParameter:
 Style/SafeNavigationChainLength:
   Exclude:
     - 'lib/unitsml/dimension.rb'
-    - 'lib/unitsml/parse.rb'
 
 # Offense count: 1
 # This cop supports unsafe autocorrection (--autocorrect-all).

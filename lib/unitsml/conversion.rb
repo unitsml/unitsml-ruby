@@ -31,31 +31,29 @@ module Unitsml
       walk(formula, 1, definitions: definitions)
     end
 
-    REGISTER_KEY = :unitsml_conversion_register
-    MEMO_SLOT = :__unitsml_conversion_memo__
-
     # Applies a validated caller register (Conversion::Register, or the
     # Array of entries it validates) to every conversion inside the block,
     # including the operand alignment of Quantity#+ and #-. The register is
-    # scoped to the block and the current thread; it never persists.
+    # scoped to the block and the current thread's Context; it never
+    # persists.
     #
-    # Validation (Register.new) completes before the thread state is
-    # touched, and the ensure restores only what this call replaced: a
-    # register rejected inside an outer with_register leaves the outer one
-    # active.
+    # Validation (Register.new) completes before the context is touched, and
+    # the ensure restores only what this call replaced: a register rejected
+    # inside an outer with_register leaves the outer one active.
     def with_register(register)
       register = Register.new(register) unless register.is_a?(Register)
-      previous = Thread.current[REGISTER_KEY]
-      Thread.current[REGISTER_KEY] = register
+      context = Context.current
+      previous = context.conversion_register
+      context.conversion_register = register
       begin
         yield register
       ensure
-        Thread.current[REGISTER_KEY] = previous
+        context.conversion_register = previous
       end
     end
 
     def current_register
-      Thread.current[REGISTER_KEY]
+      Context.current.conversion_register
     end
 
     def walk(node, sign, definitions: nil)
@@ -299,7 +297,7 @@ module Unitsml
     MEMO_LIMIT = 4096
 
     def memoized(kind, record, power)
-      memo = (Thread.current[MEMO_SLOT] ||= {})
+      memo = Context.current.conversion_memo
       key = [kind, Unitsml::Unitsdb.database.object_id,
              record_identity(record), power]
       return memo[key] if memo.key?(key)

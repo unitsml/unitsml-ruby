@@ -15,7 +15,7 @@ module Unitsml
         symbol == other&.symbol
     end
 
-    def to_mathml(options)
+    def to_mathml(options = {})
       rspace = "thickmathspace" if options[:multiplier] == :space
       extender = multiplier(options[:multiplier] || "⋅", unicode: true)
       {
@@ -24,19 +24,19 @@ module Unitsml
       }
     end
 
-    def to_latex(options)
+    def to_latex(options = {})
       multiplier(options[:multiplier] || "/")
     end
 
-    def to_asciimath(options)
+    def to_asciimath(options = {})
       multiplier(options[:multiplier] || symbol)
     end
 
-    def to_html(options)
+    def to_html(options = {})
       multiplier(options[:multiplier] || "⋅", unicode: true, html: true)
     end
 
-    def to_unicode(options)
+    def to_unicode(options = {})
       extender = options[:multiplier] || unicode_extender
       multiplier(extender)
     end

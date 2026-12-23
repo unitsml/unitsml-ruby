@@ -5,8 +5,6 @@ require "unitsdb"
 module Unitsml
   module Configuration
     CONTEXT_ID = :unitsml_ruby
-    REGISTRY_SLOT = :__unitsml_configuration_registry__
-    BOOTSTRAP_SLOT = :__unitsml_configuration_bootstrapping__
     MODEL_CONSTANTS = %i[
       Database Dimension DimensionDetails Dimensions PrefixReference Prefixes
       Quantities Unit Units
@@ -19,7 +17,7 @@ module Unitsml
     end
 
     def main_ractor?
-      !defined?(Ractor) || Ractor.current == Ractor.main
+      RactorSupport.main_ractor?
     end
 
     def lutaml_register_id
@@ -39,20 +37,21 @@ module Unitsml
       end
 
       registered_models[id.to_sym] = klass
-      LutamlRactorDefaultsCompat.prewarm(klass)
+      RactorSupport.prewarm(klass)
     end
 
     def registered_models
-      Thread.current[REGISTRY_SLOT] ||= {}
+      Context.current.configuration_registry
     end
 
     def ensure_models_registered!
-      return if Thread.current[BOOTSTRAP_SLOT]
+      context = Context.current
+      return if context.configuration_bootstrapping
 
-      Thread.current[BOOTSTRAP_SLOT] = true
+      context.configuration_bootstrapping = true
       MODEL_CONSTANTS.each { |name| Unitsml::Unitsdb.const_get(name) }
     ensure
-      Thread.current[BOOTSTRAP_SLOT] = false
+      context.configuration_bootstrapping = false
     end
 
     def build_context

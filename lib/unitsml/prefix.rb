@@ -35,7 +35,7 @@ module Unitsml
       prefix_instance.symbols.last
     end
 
-    def to_mathml(_)
+    def to_mathml(_options = {})
       symbol = Utility.string_to_html_entity(
         Utility.html_entity_to_unicode(
           prefix_symbols.html,
@@ -46,19 +46,19 @@ module Unitsml
       { method_name: :mi, value: mml_v4_new(:mi, value: symbol) }
     end
 
-    def to_latex(_)
+    def to_latex(_options = {})
       prefix_symbols.latex
     end
 
-    def to_asciimath(_)
+    def to_asciimath(_options = {})
       prefix_symbols.ascii
     end
 
-    def to_html(_)
+    def to_html(_options = {})
       prefix_symbols.html
     end
 
-    def to_unicode(_)
+    def to_unicode(_options = {})
       prefix_symbols.unicode
     end
 

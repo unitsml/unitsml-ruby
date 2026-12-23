@@ -15,7 +15,6 @@ module Unitsml
     autoload :Prefixes, "unitsml/unitsdb/prefixes"
     autoload :Quantities, "unitsml/unitsdb/quantities"
 
-    CACHE_SLOT = :__unitsml_unitsdb_cache__
     UNITSDB_DATA_DIR = ::Unitsdb.data_dir.dup.freeze
     UNITSDB_LOADER = ::Unitsdb::Database::Loader
 
@@ -68,17 +67,20 @@ module Unitsml
       end
 
       def database
-        cache[:database] ||= load_database
+        cache[:database] ||= begin
+          Global.raw_unitsdb(UNITSDB_DATA_DIR) if Configuration.main_ractor?
+          load_database
+        end
       end
 
       def reset_caches
-        Thread.current[CACHE_SLOT] = nil
+        Context.current.reset_unitsdb_cache
       end
 
       private
 
       def cache
-        Thread.current[CACHE_SLOT] ||= {}
+        Context.current.unitsdb_cache
       end
 
       # Delegates to the upstream loader, falling back to the UnitsML
@@ -89,7 +91,8 @@ module Unitsml
       # fallback.
       def load_database
         unless Configuration.main_ractor?
-          return Database.from_hash(UNITSDB_LOADER.load(database_path))
+          raw = Global.raw_unitsdb(database_path)
+          return Database.from_hash(raw || UNITSDB_LOADER.load(database_path))
         end
 
         context_id = Configuration.context.id

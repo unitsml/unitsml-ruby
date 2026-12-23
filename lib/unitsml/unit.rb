@@ -38,7 +38,7 @@ module Unitsml
       unit_instance.symbols.find { |symbol| symbol.id == unit_name }
     end
 
-    def to_mathml(options)
+    def to_mathml(options = {})
       value = unit_mathml
       tag_name = value.match(/^<(?<tag>\w+)/)[:tag]
       value = mml_v4_from_xml(tag_name, value)
@@ -58,28 +58,28 @@ module Unitsml
       { method_name: tag_name.to_sym, value: value }
     end
 
-    def to_latex(options)
+    def to_latex(options = {})
       value = unit_symbols&.latex
       value = "#{value}^#{power_numerator.to_latex(options)}" if power_numerator
       value = "#{prefix.to_latex(options)}#{value}" if prefix
       value
     end
 
-    def to_asciimath(options)
+    def to_asciimath(options = {})
       value = unit_symbols&.ascii
       value = "#{value}^#{power_numerator.to_asciimath(options)}" if power_numerator
       value = "#{prefix.to_asciimath(options)}#{value}" if prefix
       value
     end
 
-    def to_html(options)
+    def to_html(options = {})
       value = unit_symbols&.html
       value = "#{value}<sup>#{power_numerator.to_html(options)}</sup>" if power_numerator
       value = "#{prefix.to_html(options)}#{value}" if prefix
       value
     end
 
-    def to_unicode(options)
+    def to_unicode(options = {})
       value = unit_symbols&.unicode
       value = "#{value}^#{power_numerator.to_unicode(options)}" if power_numerator
       value = "#{prefix.to_unicode(options)}#{value}" if prefix

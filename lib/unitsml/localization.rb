@@ -10,47 +10,33 @@ module Unitsml
   # The model reuses the UnitsDB lexical names and supplies the per-locale
   # forms, plural categories and fallback chains.
   module Localization
-    CORPUS_SLOT = :__unitsml_localization_corpus__
-    CORPUS_DIR_SLOT = :__unitsml_localization_corpus_dir__
-    FORMATTER_SLOT = :__unitsml_localization_formatter__
-    PLURAL_SOURCE_SLOT = :__unitsml_localization_plural_source__
-
     module_function
 
     # The unitsdb-locale gem's sealed conformance corpus.
     def corpus
-      Thread.current[CORPUS_SLOT] ||= UnitsdbLocale::Corpus.load(corpus_dir)
+      Context.current.localization_corpus
     end
 
     def corpus_dir
-      Thread.current[CORPUS_DIR_SLOT] ||= begin
-        source = UnitsdbLocale::Formatter.instance_method(:format).source_location&.first
-        if source
-          File.expand_path("../../conformance", File.dirname(source))
-        else
-          File.join(
-            Gem::Specification.find_by_name("unitsdb-locale").gem_dir, "conformance",
-          )
-        end
-      end
+      Context.current.localization_corpus_dir
     end
 
     # The model's provider interface: plural categories come from the
     # caller's locale data source (the model is provider-agnostic). Set a
     # callable once, or pass the category per call.
     def configure_plural_source(callable)
-      Thread.current[PLURAL_SOURCE_SLOT] = callable
+      Context.current.plural_source = callable
     end
 
     def plural_category(number, locale)
-      source = Thread.current[PLURAL_SOURCE_SLOT]
+      source = Context.current.plural_source
       raise NotImplementedError, "no plural-category source configured" unless source
 
       source.call(number, locale)
     end
 
     def formatter
-      Thread.current[FORMATTER_SLOT] ||= UnitsdbLocale::Formatter.new(corpus)
+      Context.current.localization_formatter
     end
 
     # A parsed unit as the model's identity: {unit: "u:gram", prefix: "p:kilo",
