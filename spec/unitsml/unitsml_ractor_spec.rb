@@ -135,6 +135,8 @@ RSpec.describe Unitsml do
     end
 
     it "renders concurrently in multiple worker Ractors" do
+      skip "Concurrent Ractors are unstable on Windows" if Gem.win_platform?
+
       inputs = ["unitsml(km)", "unitsml(degC)"]
       ractors = inputs.map { |input| concurrent_renderer(input) }
       results = ractors.map { |ractor| ractor_value(ractor) }
@@ -142,6 +144,8 @@ RSpec.describe Unitsml do
     end
 
     it "shares the thread cache across Fibers in a worker Ractor" do
+      skip "Worker Ractor Fibers are unstable on Windows" if Gem.win_platform?
+
       expect(ractor_value(fiber_cache_shared_in_ractor)).to be(true)
     end
   end

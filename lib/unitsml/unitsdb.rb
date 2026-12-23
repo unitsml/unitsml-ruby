@@ -67,7 +67,10 @@ module Unitsml
       end
 
       def database
-        cache[:database] ||= load_database
+        cache[:database] ||= begin
+          Global.raw_unitsdb(UNITSDB_DATA_DIR) if Configuration.main_ractor?
+          load_database
+        end
       end
 
       def reset_caches
@@ -88,7 +91,8 @@ module Unitsml
       # fallback.
       def load_database
         unless Configuration.main_ractor?
-          return Database.from_hash(UNITSDB_LOADER.load(database_path))
+          raw = Global.raw_unitsdb(database_path)
+          return Database.from_hash(raw || UNITSDB_LOADER.load(database_path))
         end
 
         context_id = Configuration.context.id

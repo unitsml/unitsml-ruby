@@ -15,6 +15,7 @@ module Unitsml
   autoload :Fenced, "unitsml/fenced"
   autoload :FencedNumeric, "unitsml/fenced_numeric"
   autoload :Formula, "unitsml/formula"
+  autoload :Global, "unitsml/global"
   autoload :Localization, "unitsml/localization"
   autoload :MathmlHelper, "unitsml/mathml_helper"
   autoload :Model, "unitsml/model"
