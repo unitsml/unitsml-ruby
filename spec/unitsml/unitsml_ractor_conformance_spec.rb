@@ -14,7 +14,7 @@ RSpec.describe Unitsml do
     it "parses and renders in a worker Ractor with no setup" do
       skip_unsupported_worker_ractor!
       result = ractor_value(conformance_result)
-      expect([result[0], result[1].include?("km"), result[2]])
+      expect([result[0], result[1].include?("\\mathrm{m}"), result[2]])
         .to eq(["km/s", true, true])
     end
 
