@@ -41,6 +41,11 @@ module Unitsml
   # compiled; also triggers the RactorSupport autoload.
   RactorSupport.install!
 
+  # Define the Context and Global classes before worker Ractors start: a
+  # worker Ractor cannot define a class inside a module the main Ractor made.
+  Context.current
+  Global.name
+
   def parse(string)
     Parser.new(string).parse
   end
