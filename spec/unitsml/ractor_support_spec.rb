@@ -10,8 +10,7 @@ RSpec.describe Unitsml::RactorSupport do
     end
 
     it "is false in a worker Ractor" do
-      skip "Ractor is required" unless defined?(Ractor) &&
-        Ractor.respond_to?(:new)
+      skip_unsupported_worker_ractor!
 
       # Ractor blocks do not see described_class from the example group.
       value = ractor_value(Ractor.new { Unitsml::RactorSupport.main_ractor? }) # rubocop:disable RSpec/DescribedClass

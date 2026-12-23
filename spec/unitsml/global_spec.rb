@@ -20,8 +20,7 @@ RSpec.describe Unitsml::Global do
 
     it "is read by a worker Ractor without reloading the YAML" do
       raw = described_class.raw_unitsdb
-      skip "Ractor is required" unless defined?(Ractor) &&
-        Ractor.respond_to?(:new)
+      skip_unsupported_worker_ractor!
 
       expect(ractor_value(Ractor.new(raw) { |data| data["units"].length }))
         .to eq(raw["units"].length)

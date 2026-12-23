@@ -5,8 +5,7 @@ require "spec_helper"
 RSpec.describe Unitsml do
   context "with worker Ractors" do
     before do
-      skip "Ractor is required" unless defined?(Ractor) &&
-        Ractor.respond_to?(:new)
+      skip_unsupported_worker_ractor!
     end
 
     def ractor_value(ractor)

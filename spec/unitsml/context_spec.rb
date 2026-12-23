@@ -29,8 +29,7 @@ RSpec.describe Unitsml::Context do
     end
 
     it "gives each worker Ractor its own Context" do
-      skip "Ractor is required" unless defined?(Ractor) &&
-        Ractor.respond_to?(:new)
+      skip_unsupported_worker_ractor!
       described_class.current.conversion_register = :main
 
       expect(ractor_context_markers)
