@@ -7,7 +7,5 @@ module Unitsml
         symbols&.each { |dim_sym| hash[dim_sym.id] = dim_id }
       end
     end
-
-    Configuration.register_model(DimensionDetails, id: :dimension_details)
   end
 end

@@ -46,15 +46,21 @@ module Unitsml
   Context.current
   Global.name
 
-  def parse(string)
-    Parser.new(string).parse
+  def context
+    Context.current
+  end
+
+  def parse(string, context: nil)
+    Context.with(context) { Parser.new(string).parse }
   end
 
   def compose(units: nil, dimensions: nil,
-              quantity: nil, name: nil, multiplier: nil)
-    Unitsml::Compose::Composite.new(
-      units: units, dimensions: dimensions,
-      quantity: quantity, name: name, multiplier: multiplier
-    ).to_formula
+              quantity: nil, name: nil, multiplier: nil, context: nil)
+    Context.with(context) do
+      Unitsml::Compose::Composite.new(
+        units: units, dimensions: dimensions,
+        quantity: quantity, name: name, multiplier: multiplier
+      ).to_formula
+    end
   end
 end

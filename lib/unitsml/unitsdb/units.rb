@@ -61,7 +61,5 @@ module Unitsml
         unit.class.attributes.key?(:status) && unit.status == "historic"
       end
     end
-
-    Configuration.register_model(Units, id: :units)
   end
 end

@@ -95,8 +95,26 @@ The Ractor specs (`spec/unitsml/unitsml_ractor_spec.rb`) cover rendering,
 conversion, localization, Context isolation, concurrent worker Ractors, and
 the shared Context across Fibers within a worker Ractor.
 `spec/unitsml/context_spec.rb` covers the per-thread and per-Ractor Context
-isolation directly.
+isolation directly. `spec/unitsml/unitsml_ractor_conformance_spec.rb` runs the public
+API inside a fresh worker Ractor with no setup step and exercises explicit
+`context:` arguments.
 
+Public entry points accept an explicit `context:` (`Unitsml.parse`,
+`Unitsml.compose`, and the `Unitsml::Unitsdb` query methods); without it they
+use `Unitsml::Context.current`. `Unitsml::Context.with(context)` scopes an
+arbitrary block to an explicit Context.
+
+Dependency audit for worker Ractors:
+
+* `unitsdb` — the raw dataset is global read-only content shared through
+  `Unitsml::Global`; typed models are materialized per Context.
+* `lutaml` / `lutaml-model` — register/context setup is main-Ractor-only;
+  worker Ractors use direct class paths and the prewarmed default methods.
+* `parsanol` — the parsed artifact is mutable and lives in the Context; worker
+  Ractors parse with the pure-Ruby engine.
+* `unitsdb-locale` — `Corpus` and `Formatter` instances live in the Context.
+* `mml` — model classes are loaded in the main Ractor; a worker renders with
+  its Context's register.
 
 == Usage
 
