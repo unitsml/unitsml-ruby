@@ -68,6 +68,11 @@ boundary. The Context owns the parser artifact, the UnitsDB database and its
 collections, the localization corpus and formatter, the conversion register
 and memo, and the configuration registry.
 
+The raw UnitsDB dataset is the other global read-only piece: `Unitsml::Global.raw_unitsdb`
+loads it once in the main Ractor as a `Ractor.make_shareable` frozen hash.
+Worker Ractors reuse that frozen data and build their own typed database
+inside their Context.
+
 The remaining Ractor-specific knowledge lives in `Unitsml::RactorSupport`:
 
 * `main_ractor?` / `worker_ractor?` replace repeated

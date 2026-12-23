@@ -2,13 +2,15 @@
 
 require "bundler/setup"
 
-require "simplecov"
-SimpleCov.start do
-  skip "/spec/"
-  enable_coverage :line
-  # Ruby 4.0 measures 96%; Ruby 3.4 reports ~79% on the same suite. Keep a
-  # floor below the lowest supported Ruby while still catching regressions.
-  minimum_coverage 75
+# SimpleCov 1.3.3 segfaults at exit after Ractor tests on Ruby 3.4, so
+# coverage runs only on Ruby >= 4.0 (and when COVERAGE is explicitly set).
+if ENV.key?("COVERAGE") || Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.0")
+  require "simplecov"
+  SimpleCov.start do
+    skip "/spec/"
+    enable_coverage :line
+    minimum_coverage 90
+  end
 end
 
 require_relative "../lib/unitsml"
