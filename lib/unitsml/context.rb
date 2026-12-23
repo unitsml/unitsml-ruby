@@ -30,6 +30,25 @@ module Unitsml
       def reset
         RactorSupport.thread_variable_write(SLOT, nil)
       end
+
+      # Runs the block with +context+ as the current Context; a nil context
+      # keeps the current one. Explicit contexts let callers isolate state
+      # (tests, multiple configurations in one process).
+      def with(context)
+        return yield if context.nil?
+        unless context.is_a?(self)
+          raise ArgumentError,
+                "expected a Unitsml::Context, got #{context.class}"
+        end
+
+        previous = RactorSupport.thread_variable_read(SLOT)
+        begin
+          RactorSupport.thread_variable_write(SLOT, context)
+          yield context
+        ensure
+          RactorSupport.thread_variable_write(SLOT, previous)
+        end
+      end
     end
 
     # The asciiunits PARG artifact. A parsed artifact cannot be shared

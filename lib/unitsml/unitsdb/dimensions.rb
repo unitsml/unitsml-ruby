@@ -28,7 +28,5 @@ module Unitsml
         end
       end
     end
-
-    Configuration.register_model(Dimensions, id: :dimensions)
   end
 end

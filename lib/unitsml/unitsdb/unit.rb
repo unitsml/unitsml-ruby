@@ -15,8 +15,6 @@ module Unitsml
       def nist_id
         identifiers.find { |id| id.type == "nist" }&.id
       end
-
-      Configuration.register_model(self, id: :unit)
     end
   end
 end

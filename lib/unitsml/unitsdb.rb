@@ -19,62 +19,76 @@ module Unitsml
     UNITSDB_LOADER = ::Unitsdb::Database::Loader
 
     class << self
-      def units
-        cache[:units] ||= begin
-          source = database.units
-          unless Configuration.main_ractor?
-            source = source.map do |unit|
-              unit.is_a?(Unit) ? unit : Unit.from_hash(unit.to_hash)
+      def units(context: nil)
+        Context.with(context) do
+          cache[:units] ||= begin
+            source = database.units
+            unless Configuration.main_ractor?
+              source = source.map do |unit|
+                unit.is_a?(Unit) ? unit : Unit.from_hash(unit.to_hash)
+              end
             end
+            Units.new(
+              units: source,
+              lutaml_register: Configuration.lutaml_register_id,
+            )
           end
-          Units.new(
-            units: source,
+        end
+      end
+
+      def prefixes(context: nil)
+        Context.with(context) do
+          cache[:prefixes] ||= Prefixes.new(
+            prefixes: database.prefixes,
             lutaml_register: Configuration.lutaml_register_id,
           )
         end
       end
 
-      def prefixes
-        cache[:prefixes] ||= Prefixes.new(
-          prefixes: database.prefixes,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
-      end
-
-      def dimensions
-        cache[:dimensions] ||= Dimensions.new(
-          dimensions: database.dimensions,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
-      end
-
-      def quantities
-        cache[:quantities] ||= Quantities.new(
-          quantities: database.quantities,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
-      end
-
-      def prefixes_array
-        cache[:prefixes_array] ||= prefixes.ascii_symbols.sort_by(&:length)
-      end
-
-      def prefixes_by_size(size)
-        sized = cache[:sized_prefixes] ||= {}
-        return sized[size] if sized.key?(size)
-
-        sized[size] = prefixes_array.select { |p| p.size == size }
-      end
-
-      def database
-        cache[:database] ||= begin
-          Global.raw_unitsdb(UNITSDB_DATA_DIR) if Configuration.main_ractor?
-          load_database
+      def dimensions(context: nil)
+        Context.with(context) do
+          cache[:dimensions] ||= Dimensions.new(
+            dimensions: database.dimensions,
+            lutaml_register: Configuration.lutaml_register_id,
+          )
         end
       end
 
-      def reset_caches
-        Context.current.reset_unitsdb_cache
+      def quantities(context: nil)
+        Context.with(context) do
+          cache[:quantities] ||= Quantities.new(
+            quantities: database.quantities,
+            lutaml_register: Configuration.lutaml_register_id,
+          )
+        end
+      end
+
+      def prefixes_array(context: nil)
+        Context.with(context) do
+          cache[:prefixes_array] ||= prefixes.ascii_symbols.sort_by(&:length)
+        end
+      end
+
+      def prefixes_by_size(size, context: nil)
+        Context.with(context) do
+          sized = cache[:sized_prefixes] ||= {}
+          return sized[size] if sized.key?(size)
+
+          sized[size] = prefixes_array.select { |p| p.size == size }
+        end
+      end
+
+      def database(context: nil)
+        Context.with(context) do
+          cache[:database] ||= begin
+            Global.raw_unitsdb(UNITSDB_DATA_DIR) if Configuration.main_ractor?
+            load_database
+          end
+        end
+      end
+
+      def reset_caches(context: nil)
+        Context.with(context) { Context.current.reset_unitsdb_cache }
       end
 
       private

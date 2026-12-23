@@ -133,7 +133,5 @@ module Unitsml
         []
       end
     end
-
-    Configuration.register_model(Dimension, id: :dimension)
   end
 end

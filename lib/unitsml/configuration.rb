@@ -5,10 +5,21 @@ require "unitsdb"
 module Unitsml
   module Configuration
     CONTEXT_ID = :unitsml_ruby
-    MODEL_CONSTANTS = %i[
-      Database Dimension DimensionDetails Dimensions PrefixReference Prefixes
-      Quantities Unit Units
-    ].freeze
+    # Frozen declarations of the UnitsML model subclasses. Kept in the Context
+    # registry as derived caches built from these declarations on demand —
+    # no model file mutates a global registry at load time.
+    MODEL_DECLARATIONS = {
+      database: :Database,
+      dimension: :Dimension,
+      dimension_details: :DimensionDetails,
+      dimensions: :Dimensions,
+      prefix_reference: :PrefixReference,
+      prefixes: :Prefixes,
+      quantities: :Quantities,
+      unit: :Unit,
+      units: :Units,
+    }.freeze
+    MODEL_CONSTANTS = MODEL_DECLARATIONS.values.freeze
 
     module_function
 
@@ -36,12 +47,20 @@ module Unitsml
         raise Unitsml::Errors::InvalidModelError, klass
       end
 
-      registered_models[id.to_sym] = klass
+      Context.current.configuration_registry[id.to_sym] = klass
       RactorSupport.prewarm(klass)
     end
 
     def registered_models
-      Context.current.configuration_registry
+      registry = Context.current.configuration_registry
+      MODEL_DECLARATIONS.each do |id, name|
+        registry[id] ||= begin
+          klass = Unitsml::Unitsdb.const_get(name)
+          RactorSupport.prewarm(klass)
+          klass
+        end
+      end
+      registry
     end
 
     def ensure_models_registered!
@@ -49,7 +68,7 @@ module Unitsml
       return if context.configuration_bootstrapping
 
       context.configuration_bootstrapping = true
-      MODEL_CONSTANTS.each { |name| Unitsml::Unitsdb.const_get(name) }
+      registered_models
     ensure
       context.configuration_bootstrapping = false
     end
