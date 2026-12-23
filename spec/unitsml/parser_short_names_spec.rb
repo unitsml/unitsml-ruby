@@ -14,7 +14,7 @@ RSpec.describe Unitsml::Parser do
     stub_const("Asciiunits::VERSION", "0.1.6")
 
     message = /require asciiunits >= 0.1.8; loaded 0.1.6/
-    expect { described_class.send(:load_artifact) }
+    expect { described_class.load_artifact }
       .to raise_error(Unitsml::Errors::PargLoadError, message)
   end
 

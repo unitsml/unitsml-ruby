@@ -74,10 +74,6 @@ RSpec.describe Unitsml::Conversion::Register do
   end
 
   describe "scoping" do
-    def key
-      Unitsml::Conversion::REGISTER_KEY
-    end
-
     let(:power) { { "Length" => "2", "Mass" => "1", "Time" => "-3" } }
     let(:invalid_entries) do
       [
@@ -117,11 +113,11 @@ RSpec.describe Unitsml::Conversion::Register do
 
     it "restores a pre-existing ambient register after the outer block" do
       ambient = described_class.new([entry.merge("factor" => "25")])
-      Unitsml::RactorSupport.cache_write(key, ambient)
+      Unitsml::Context.current.conversion_register = ambient
       with_register([entry]) { expect(rejected?({})).to be(true) }
       expect(Unitsml::Conversion.current_register).to equal(ambient)
     ensure
-      Unitsml::RactorSupport.cache_delete(key)
+      Unitsml::Context.current.conversion_register = nil
     end
 
     it "leaves the ambient state alone when the outermost one is rejected" do

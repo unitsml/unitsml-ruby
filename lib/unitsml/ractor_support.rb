@@ -5,14 +5,11 @@ module Unitsml
   #
   # * `main_ractor?` / `worker_ractor?` replace the repeated
   #   `defined?(Ractor) && Ractor.current == Ractor.main` checks.
-  # * `cache_fetch` / `cache_read` / `cache_write` / `cache_delete` back
-  #   every per-thread cache slot (parser artifact, UnitsDB database,
-  #   localization corpus, conversion memo, ...). `Thread.current[]` is
-  #   fiber-local, so a Fiber inside a worker Ractor rebuilt the artifact and
-  #   database on every Fiber; thread variables are thread-local like the
-  #   old slots (keeping the same thread isolation) but shared by all Fibers
-  #   of the thread. Opal's Thread has no thread variables, so it falls back
-  #   to the fiber-local slot there.
+  # * `thread_variable_read` / `thread_variable_write` are the storage
+  #   primitive behind `Unitsml::Context`: thread-local (so threads and
+  #   Ractors never share a value) and shared by every Fiber of the thread,
+  #   unlike the fiber-local `Thread.current[]`. Opal's Thread has no thread
+  #   variables, so it falls back to the fiber-local slot there.
   # * `LutamlDefaultsCompat` is the Ruby 4.1 Lutaml default-method shim,
   #   prepended once from the main Ractor by `install!`. unitsdb-ruby carries
   #   the same shim for its own load path; this copy is needed while the
@@ -75,7 +72,7 @@ module Unitsml
       LutamlDefaultsCompat.prewarm(klass)
     end
 
-    def cache_read(slot)
+    def thread_variable_read(slot)
       thread = Thread.current
       if thread.respond_to?(:thread_variable_get)
         thread.thread_variable_get(slot)
@@ -84,26 +81,13 @@ module Unitsml
       end
     end
 
-    def cache_write(slot, value)
+    def thread_variable_write(slot, value)
       thread = Thread.current
       if thread.respond_to?(:thread_variable_set)
         thread.thread_variable_set(slot, value)
       else
         thread[slot] = value
       end
-    end
-
-    def cache_delete(slot)
-      cache_write(slot, nil)
-    end
-
-    def cache_fetch(slot)
-      value = cache_read(slot)
-      return value unless value.nil?
-
-      value = yield
-      cache_write(slot, value)
-      value
     end
   end
 end

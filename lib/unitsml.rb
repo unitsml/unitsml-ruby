@@ -7,6 +7,7 @@ module Unitsml
   module_function
 
   autoload :Compose, "unitsml/compose"
+  autoload :Context, "unitsml/context"
   autoload :Dimension, "unitsml/dimension"
   autoload :Configuration, "unitsml/configuration"
   autoload :Errors, "unitsml/errors"

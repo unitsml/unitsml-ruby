@@ -15,7 +15,6 @@ module Unitsml
     autoload :Prefixes, "unitsml/unitsdb/prefixes"
     autoload :Quantities, "unitsml/unitsdb/quantities"
 
-    CACHE_SLOT = :__unitsml_unitsdb_cache__
     UNITSDB_DATA_DIR = ::Unitsdb.data_dir.dup.freeze
     UNITSDB_LOADER = ::Unitsdb::Database::Loader
 
@@ -72,13 +71,13 @@ module Unitsml
       end
 
       def reset_caches
-        RactorSupport.cache_delete(CACHE_SLOT)
+        Context.current.reset_unitsdb_cache
       end
 
       private
 
       def cache
-        RactorSupport.cache_fetch(CACHE_SLOT) { {} }
+        Context.current.unitsdb_cache
       end
 
       # Delegates to the upstream loader, falling back to the UnitsML

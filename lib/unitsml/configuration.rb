@@ -5,8 +5,6 @@ require "unitsdb"
 module Unitsml
   module Configuration
     CONTEXT_ID = :unitsml_ruby
-    REGISTRY_SLOT = :__unitsml_configuration_registry__
-    BOOTSTRAP_SLOT = :__unitsml_configuration_bootstrapping__
     MODEL_CONSTANTS = %i[
       Database Dimension DimensionDetails Dimensions PrefixReference Prefixes
       Quantities Unit Units
@@ -43,16 +41,17 @@ module Unitsml
     end
 
     def registered_models
-      RactorSupport.cache_fetch(REGISTRY_SLOT) { {} }
+      Context.current.configuration_registry
     end
 
     def ensure_models_registered!
-      return if RactorSupport.cache_read(BOOTSTRAP_SLOT)
+      context = Context.current
+      return if context.configuration_bootstrapping
 
-      RactorSupport.cache_write(BOOTSTRAP_SLOT, true)
+      context.configuration_bootstrapping = true
       MODEL_CONSTANTS.each { |name| Unitsml::Unitsdb.const_get(name) }
     ensure
-      RactorSupport.cache_write(BOOTSTRAP_SLOT, false)
+      context.configuration_bootstrapping = false
     end
 
     def build_context
