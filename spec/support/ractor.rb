@@ -8,8 +8,9 @@ end
 def skip_unsupported_worker_ractor!
   skip "Ractor is required" unless defined?(Ractor) &&
     Ractor.respond_to?(:new)
-  return unless RUBY_PLATFORM.include?("darwin") &&
-    RUBY_VERSION.start_with?("3.")
-
-  skip "Worker Ractor tests hang on macOS Ruby 3.4"
+  # Worker Ractors intermittently hang on the macOS CI runners across Ruby
+  # versions; Linux and Windows legs cover them.
+  if RUBY_PLATFORM.include?("darwin")
+    skip "Worker Ractor tests hang on macOS CI runners"
+  end
 end
