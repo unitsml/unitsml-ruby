@@ -3,8 +3,8 @@
 module Unitsml
   module Parg
     # Maps asciiunits artifact parse trees (capture-named hashes whose leaves
-    # are {value, offset, ...} slices) onto the same object model the Parslet
-    # Transform produces. Dispatch is on the exact key set of each node
+    # are {value, offset, ...} slices) onto the same object model the
+    # transform produces. Dispatch is on the exact key set of each node
     # (sorted), bottom-up, mirroring rule-for-rule the Transform rules in
     # unitsml/transform.rb.
     class TreeMapper
@@ -130,7 +130,7 @@ module Unitsml
         when %w[prefix] then Prefix.new(text(node["prefix"]))
         when %w[sqrt] then Sqrt.new(node["sqrt"])
         else
-          # The Parslet Transform leaves unmatched key combinations as raw
+          # The transform leaves unmatched key combinations as raw
           # hashes with symbol keys (e.g. {sqrt:, sequence:}); mirror that.
           # Terminal slices (identifiable by their "value" key) keep their
           # string keys.
