@@ -45,7 +45,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -61,7 +61,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -77,7 +77,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -93,7 +93,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -109,7 +109,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -125,7 +125,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -141,7 +141,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -157,7 +157,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -176,7 +176,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -192,7 +192,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -208,7 +208,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -232,7 +232,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -248,7 +248,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -264,7 +264,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -280,7 +280,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -296,7 +296,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -312,7 +312,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -333,7 +333,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -354,7 +354,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -386,7 +386,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -408,7 +408,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -432,7 +432,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -456,7 +456,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -487,7 +487,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -515,7 +515,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -539,7 +539,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
@@ -555,7 +555,7 @@ RSpec.describe Unitsml::Parser do
       MATHML
     end
 
-    it "returns parslet tree of parsed Unitsml string" do
+    it "returns parse tree of parsed Unitsml string" do
       expect(mathml).to be_xml_equivalent_to(expected_value)
     end
   end
