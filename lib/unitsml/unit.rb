@@ -139,6 +139,7 @@ module Unitsml
     def unit_mathml
       source = unit_symbols&.mathml
       wrapped = "<mrow>#{source}</mrow>"
+      RactorXml.guard!("Unitsml::Unit#unit_mathml")
       Moxml.parse(wrapped).root.elements.size > 1 ? wrapped : source
     end
 
