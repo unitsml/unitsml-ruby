@@ -8,9 +8,16 @@ end
 def skip_unsupported_worker_ractor!
   skip "Ractor is required" unless defined?(Ractor) &&
     Ractor.respond_to?(:new)
-  # Worker Ractors intermittently hang on the macOS CI runners across Ruby
-  # versions; Linux and Windows legs cover them.
-  if RUBY_PLATFORM.include?("darwin")
-    skip "Worker Ractor tests hang on macOS CI runners"
-  end
+end
+
+# Concurrent worker Ractors and worker-Ractor Fibers hang on the macOS and
+# Windows CI runners, across Ruby versions; those are the known OS-specific
+# hangs. A single worker Ractor is not one of them, so it runs everywhere
+# Ractor exists — otherwise the macOS legs skip every worker behaviour,
+# including a cold worker that cannot compile the model state it needs.
+def skip_unsupported_concurrent_ractor!
+  skip_unsupported_worker_ractor!
+  return unless Gem.win_platform? || RUBY_PLATFORM.include?("darwin")
+
+  skip "Concurrent worker Ractors hang on macOS and Windows runners"
 end

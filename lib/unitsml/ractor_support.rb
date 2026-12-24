@@ -10,9 +10,10 @@ module Unitsml
   #   Ractors never share a value) and shared by every Fiber of the thread,
   #   unlike the fiber-local `Thread.current[]`.
   # * `LutamlDefaultsCompat` is the Ruby 4.1 Lutaml default-method shim,
-  #   prepended once from the main Ractor by `install!`. unitsdb-ruby carries
-  #   the same shim for its own load path; this copy is needed while the
-  #   released unitsdb gem does not provide it.
+  #   prepended once from the main Ractor by `install!`, and the per-class
+  #   publisher `prewarm` that compiles a model's global read-only state for
+  #   a register. unitsdb-ruby carries the same shim for its own load path;
+  #   this copy is needed while the released unitsdb gem does not provide it.
   module RactorSupport
     # Ruby 4.1 forbids class_eval on classes created by the main Ractor.
     # Lutaml's per-Ractor default-method caches miss the method the main
@@ -40,16 +41,30 @@ module Unitsml
         super
       end
 
-      def self.prewarm(klass)
+      # Compiles the class's global read-only model state for +register+ in
+      # the main Ractor. The register is the class's own: MathML V4 elements
+      # compile on :mml_v4 and never see a :default seed.
+      def self.prewarm(klass, register = :default)
         return unless RactorSupport.main_ractor?
         return unless klass.is_a?(Class) &&
           klass <= ::Lutaml::Model::Serializable
 
-        klass.compiled_state_defaults_name!(:default)
-        klass.sparse_state_defaults_name!(:default)
-        klass.walk_state_defaults_name!(:default)
+        if RactorSupport::PUBLISH_RACTOR_STATE_SUPPORTED
+          klass.publish_ractor_state!(register)
+        else
+          klass.compiled_state_defaults_name!(register)
+          klass.sparse_state_defaults_name!(register)
+          klass.walk_state_defaults_name!(register)
+        end
+        nil
       end
     end
+
+    # Lutaml publishes a model's whole global state (state seeds, content
+    # scanner and XML transform seeds) through one entrypoint from 0.12.44;
+    # older releases in the supported range only expose the seed compilers.
+    PUBLISH_RACTOR_STATE_SUPPORTED =
+      ::Lutaml::Model::Serializable.respond_to?(:publish_ractor_state!)
 
     module_function
 
@@ -67,8 +82,8 @@ module Unitsml
       ::Lutaml::Model::Serialize::ClassMethods.prepend(LutamlDefaultsCompat)
     end
 
-    def prewarm(klass)
-      LutamlDefaultsCompat.prewarm(klass)
+    def prewarm(klass, register = :default)
+      LutamlDefaultsCompat.prewarm(klass, register)
     end
 
     def thread_variable_read(slot)
