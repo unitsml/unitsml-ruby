@@ -8,8 +8,7 @@ module Unitsml
   # * `thread_variable_read` / `thread_variable_write` are the storage
   #   primitive behind `Unitsml::Context`: thread-local (so threads and
   #   Ractors never share a value) and shared by every Fiber of the thread,
-  #   unlike the fiber-local `Thread.current[]`. Opal's Thread has no thread
-  #   variables, so it falls back to the fiber-local slot there.
+  #   unlike the fiber-local `Thread.current[]`.
   # * `LutamlDefaultsCompat` is the Ruby 4.1 Lutaml default-method shim,
   #   prepended once from the main Ractor by `install!`. unitsdb-ruby carries
   #   the same shim for its own load path; this copy is needed while the
@@ -73,21 +72,11 @@ module Unitsml
     end
 
     def thread_variable_read(slot)
-      thread = Thread.current
-      if thread.respond_to?(:thread_variable_get)
-        thread.thread_variable_get(slot)
-      else
-        thread[slot]
-      end
+      Thread.current.thread_variable_get(slot)
     end
 
     def thread_variable_write(slot, value)
-      thread = Thread.current
-      if thread.respond_to?(:thread_variable_set)
-        thread.thread_variable_set(slot, value)
-      else
-        thread[slot] = value
-      end
+      Thread.current.thread_variable_set(slot, value)
     end
   end
 end
