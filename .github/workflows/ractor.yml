@@ -1,0 +1,43 @@
+name: ractor
+
+# The warmup contract and the cold-worker Ractor specs, on Linux.
+#
+# Ruby 4.1 refuses a worker Ractor's class_eval on a model class the main
+# Ractor created (lutaml/lutaml#1853), so a worker renders only when the main
+# Ractor published the model state first — Unitsml.warm_for_ractors!. The
+# cold-worker specs prove that in a fresh process, and the concurrent leg
+# (four cold workers, bounded time) runs on Linux: macOS and Windows runners
+# hang on concurrent worker Ractors (spec/support/ractor.rb).
+#
+# The main rake workflow covers the full suite across the shared matrix;
+# this workflow pins the cold-worker leg to Ruby 4.1, where the failure it
+# guards against first appears. "4.1" tracks the latest 4.1 build
+# ruby/setup-ruby ships (4.1.0-preview2 at the time of writing).
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cold-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: "4.1"
+          bundler-cache: true
+
+      - name: Cold worker Ractor specs
+        run: |
+          bundle exec rspec \
+            spec/unitsml/ractor_warmup_spec.rb \
+            spec/unitsml/unitsml_ractor_cold_worker_spec.rb \
+            spec/unitsml/unitsml_ractor_spec.rb \
+            spec/unitsml/unitsml_ractor_conformance_spec.rb \
+            spec/unitsml/ractor_support_spec.rb

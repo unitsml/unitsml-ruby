@@ -83,6 +83,47 @@ The remaining Ractor-specific knowledge lives in `Unitsml::RactorSupport`:
 * `LutamlDefaultsCompat` reuses the default methods the main Ractor already
   compiled when Lutaml compiles them on demand in a worker Ractor.
 
+=== Warm up before spawning workers
+
+Lutaml compiles a model's state seeds, content scanner and XML transforms on
+first use, and that compilation writes to the class. Ruby 4.1 refuses a
+`class_eval` or `define_method` from a worker Ractor on a class the main
+Ractor created (lutaml/lutaml#1853), and a worker that resolves an autoload
+holds the VM lock for the whole `require`. Call `Unitsml.warm_for_ractors!`
+in the main Ractor before spawning workers that may reach a model the main
+Ractor has not used yet:
+
+[source,ruby]
+----
+require "unitsml"
+
+Unitsml.warm_for_ractors!
+workers = ["unitsml(km)", "unitsml(degC)"].map do |expression|
+  Ractor.new(expression) { |text| Unitsml.parse(text).to_xml }
+end
+workers.map(&:value)
+----
+
+The warmup publishes the global read-only content a worker reads: the MathML
+V4 element classes on their own `:mml_v4` register, the UnitsML schema models
+and the UnitsDB models on the `:default` register a worker resolves, and the
+raw UnitsDB dataset. It also loads, once in the main Ractor, the engines a
+worker reaches through code the main Ractor never runs — the XML engine, the
+pure-Ruby Parsanol parser and Lutaml's worker fallbacks — so a cold worker
+loads nothing and compiles nothing. Nothing mutable is published: the typed
+database, the parsed artifact and the caches stay in each Ractor's Context.
+
+`Unitsml.warm_for_ractors!` is idempotent and a no-op outside the main
+Ractor. Pass `plurimath: true` to also load the engine behind
+`Formula#to_plurimath`, whose load is expensive and only needed when a worker
+renders Plurimath.
+
+A process that has already rendered in its main Ractor has compiled the state
+of the models it used; the warmup is what covers a cold worker that has no
+such render behind it, and the models a main-Ractor render did not touch.
+The contract is checked in a fresh process by
+`spec/unitsml/unitsml_ractor_cold_worker_spec.rb`.
+
 Worker Ractors parse with the pure-Ruby parser engine; the native/FFI
 engine's handles and buffers are process-level state and are not Ractor-safe.
 The pure-Ruby engine costs parse throughput: measured with
@@ -93,11 +134,14 @@ becomes Ractor-safe.
 
 The Ractor specs (`spec/unitsml/unitsml_ractor_spec.rb`) cover rendering,
 conversion, localization, Context isolation, concurrent worker Ractors, and
-the shared Context across Fibers within a worker Ractor.
+the shared Context across Fibers within a worker Ractor; the suite warms in
+`spec/spec_helper.rb`, so no example depends on which examples ran before it.
 `spec/unitsml/context_spec.rb` covers the per-thread and per-Ractor Context
-isolation directly. `spec/unitsml/unitsml_ractor_conformance_spec.rb` runs the public
-API inside a fresh worker Ractor with no setup step and exercises explicit
-`context:` arguments.
+isolation directly. `spec/unitsml/unitsml_ractor_conformance_spec.rb` exercises the public
+API inside a worker Ractor and explicit `context:` arguments;
+`spec/unitsml/unitsml_ractor_cold_worker_spec.rb` is the cold case, in a fresh
+process, and `spec/unitsml/ractor_warmup_spec.rb` covers what the warmup
+publishes.
 
 Public entry points accept an explicit `context:` (`Unitsml.parse`,
 `Unitsml.compose`, and the `Unitsml::Unitsdb` query methods); without it they
@@ -108,8 +152,9 @@ Dependency audit for worker Ractors:
 
 * `unitsdb` — the raw dataset is global read-only content shared through
   `Unitsml::Global`; typed models are materialized per Context.
-* `lutaml` — register/context setup is main-Ractor-only;
-  worker Ractors use direct class paths and the prewarmed default methods.
+* `lutaml` — register/context setup is main-Ractor-only; worker Ractors read
+  the model state the main Ractor published, on the `:default` register they
+  resolve and the `:mml_v4` register MathML renders on.
 * `parsanol` — the parsed artifact is mutable and lives in the Context; worker
   Ractors parse with the pure-Ruby engine.
 * `unitsdb-locale` — `Corpus` and `Formatter` instances live in the Context.

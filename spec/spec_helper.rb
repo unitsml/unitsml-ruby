@@ -23,6 +23,14 @@ Lutaml::Model::Config.configure do |config|
   config.xml_adapter_type = :moxml
 end
 
+# Worker Ractor examples must not depend on which examples ran before them:
+# the warmup publishes the global read-only model state a worker reads, which
+# is what lets a worker render instead of compiling that state itself. The
+# cold contract — a process that warmed and did nothing else in its main
+# Ractor — is covered in a fresh process by
+# spec/unitsml/unitsml_ractor_cold_worker_spec.rb.
+Unitsml.warm_for_ractors!
+
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
   config.example_status_persistence_file_path = ".rspec_status"

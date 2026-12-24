@@ -27,6 +27,7 @@ module Unitsml
   autoload :Prefix, "unitsml/prefix"
   autoload :PrefixAdapter, "unitsml/prefix_adapter"
   autoload :RactorSupport, "unitsml/ractor_support"
+  autoload :RactorWarmup, "unitsml/ractor_warmup"
   autoload :Sqrt, "unitsml/sqrt"
   autoload :Unit, "unitsml/unit"
   autoload :Unitsdb, "unitsml/unitsdb"
@@ -48,6 +49,20 @@ module Unitsml
 
   def context
     Context.current
+  end
+
+  # Publishes the gem's global read-only content from the main Ractor so
+  # worker Ractors only read it: the MathML V4 element classes, the UnitsML
+  # schema models, the UnitsDB models, and the engines a worker reaches
+  # through code the main Ractor never runs. A worker cannot compile model
+  # state itself on Ruby 4.1, and a worker that resolves an autoload takes the
+  # VM lock for the whole require, so call this before spawning workers that
+  # may reach a model the main Ractor has not used yet. Idempotent, and a
+  # no-op outside the main Ractor.
+  #
+  # Pass +plurimath:+ to also load the engine behind Formula#to_plurimath.
+  def warm_for_ractors!(plurimath: false)
+    RactorWarmup.warm!(plurimath: plurimath)
   end
 
   def parse(string, context: nil)
