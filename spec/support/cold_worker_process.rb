@@ -33,6 +33,11 @@ module ColdWorkerProcess
     plurimath = ENV.fetch("PROBE_PLURIMATH", "0") == "1"
     inputs = ["unitsml(km)", "unitsml(degC)", "unitsml(kg*m/s^2)", "unitsml(degK)"]
 
+    # Ractor#value arrived with Ruby 4.0; older rubies hand off via #take.
+    ractor_value = lambda do |ractor|
+      ractor.respond_to?(:value) ? ractor.value : ractor.take
+    end
+
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     Unitsml.warm_for_ractors!(plurimath: plurimath)
     report = { "warm_seconds" => Process.clock_gettime(Process::CLOCK_MONOTONIC) - started }
@@ -40,23 +45,23 @@ module ColdWorkerProcess
     # The worker phase runs before any other main-Ractor render, so the only
     # main-Ractor work behind it is the warmup.
     loaded = $LOADED_FEATURES.dup
-    report["cold"] = Ractor.new(["unitsml(km)", plurimath]) do |text, with_plurimath|
+    report["cold"] = ractor_value.call(Ractor.new(["unitsml(km)", plurimath]) do |text, with_plurimath|
       formula = Unitsml.parse(text)
       rendered = { "xml" => formula.to_xml, "mathml" => formula.to_mathml }
       rendered["plurimath"] = formula.to_plurimath.to_asciimath if with_plurimath
       rendered
-    end.value
+    end)
     report["worker_features"] = ($LOADED_FEATURES - loaded).map { |path| File.basename(path) }
     report["worker_requires"] = report["worker_features"].size
 
     if concurrent
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       report["concurrent"] = inputs.map do |text|
-        Ractor.new(text) do |expression|
+        ractor_value.call(Ractor.new(text) do |expression|
           formula = Unitsml.parse(expression)
           [formula.to_xml, formula.to_mathml]
-        end
-      end.map(&:value)
+        end)
+      end
       report["concurrent_seconds"] =
         Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
     end
