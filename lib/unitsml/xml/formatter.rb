@@ -8,7 +8,7 @@ module Unitsml
     # Unitsml::Utility — this module is the single source of truth.
     #
     # The chain has two logical phases:
-    #   1. Decode XML entities that lutaml-model emitted but UnitsML
+    #   1. Decode XML entities that lutaml emitted but UnitsML
     #      consumers expect as raw characters (`&lt;` → `<`, etc.).
     #   2. Re-encode Unicode mathematical symbols (minus, dot operator)
     #      as numeric character references for downstream XML consumers

@@ -46,10 +46,10 @@ gem as the primary runtime source for standard units, prefixes, and dimensions.
 == Development setup
 
 The development `Gemfile` pins the current integration branches for
-`lutaml-model`, `mml`, `plurimath`, and `unitsdb-ruby`. If you need to test
+`lutaml`, `mml`, `plurimath`, and `unitsdb-ruby`. If you need to test
 coordinated local changes across those repositories, temporarily switch those
 dependencies to Bundler `path` entries that point at sibling checkouts, for
-example `../lutaml-model` or `../unitsdb-ruby`. Keep those local path changes
+example `../lutaml` or `../unitsdb-ruby`. Keep those local path changes
 out of commits unless the branch intentionally requires them.
 
 The standard Ruby runtime path goes through `::Unitsdb.database`. When
@@ -108,7 +108,7 @@ Dependency audit for worker Ractors:
 
 * `unitsdb` — the raw dataset is global read-only content shared through
   `Unitsml::Global`; typed models are materialized per Context.
-* `lutaml` / `lutaml-model` — register/context setup is main-Ractor-only;
+* `lutaml` — register/context setup is main-Ractor-only;
   worker Ractors use direct class paths and the prewarmed default methods.
 * `parsanol` — the parsed artifact is mutable and lives in the Context; worker
   Ractors parse with the pure-Ruby engine.
