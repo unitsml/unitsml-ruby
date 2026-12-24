@@ -5,18 +5,26 @@ module Unitsml
     include MathmlHelper
     include Compose::Composable
     include PowerNumerator
+    include ContextAware
 
     attr_accessor :unit_name, :prefix
 
     SI_UNIT_SYSTEM = %w[si_base si_derived_special
                         si_derived_non_special].freeze
 
+    # context: the Context this unit resolves against; the current one when
+    # omitted. Every later lookup (symbols, names, system, rendering) runs in
+    # that Context, whatever Context is current by then.
     def initialize(unit_name,
                    power_numerator = nil,
-                   prefix: nil)
-      @prefix = coerce_prefix(prefix)
-      @unit_name = resolve_ref(unit_name)
-      self.power_numerator = power_numerator
+                   prefix: nil,
+                   context: nil)
+      own_context(context)
+      within_own_context do
+        @prefix = coerce_prefix(prefix)
+        @unit_name = resolve_ref(unit_name)
+        self.power_numerator = power_numerator
+      end
     end
 
     def ==(other)
@@ -26,8 +34,13 @@ module Unitsml
         power_numerator == other&.power_numerator
     end
 
+    # The UnitsDB record of this unit, resolved in the owning Context: a unit
+    # parsed under an explicit Context keeps reading that Context's database
+    # after the block that scoped the parse (unitsml-ruby#166).
     def unit_instance
-      Unitsdb.units.find_by_name(unit_name)
+      within_own_context do
+        Unitsdb.units.find_by_name(unit_name)
+      end
     end
 
     def unknown_name?

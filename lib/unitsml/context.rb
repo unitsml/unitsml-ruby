@@ -16,13 +16,17 @@ module Unitsml
   class Context
     SLOT = :__unitsml_context__
 
+    # The Lutaml register context id shared by the ambient Contexts of one
+    # Ractor (see #configuration_context_id).
+    DEFAULT_CONFIGURATION_CONTEXT_ID = :unitsml_ruby
+
     class << self
       # The current thread's Context, created on first use.
       def current
         context = RactorSupport.thread_variable_read(SLOT)
         return context if context
 
-        RactorSupport.thread_variable_write(SLOT, new)
+        RactorSupport.thread_variable_write(SLOT, new(default: true))
       end
 
       # Forgets the current thread's Context. Tests and explicit resets use
@@ -50,6 +54,39 @@ module Unitsml
         end
       end
     end
+
+    # +default:+ is set only by .current: the Context a thread (and
+    # therefore a Ractor) resolves to without an explicit one.
+    def initialize(default: false)
+      @default = default
+    end
+
+    # True for the ambient Context a thread resolves to through .current;
+    # false for one a caller constructed explicitly.
+    def default?
+      @default
+    end
+
+    # The id of the Lutaml register context this Context's model registry is
+    # materialized under (`Configuration.context`).
+    #
+    # The ambient Contexts of one Ractor share the per-Ractor
+    # +unitsml_ruby+ id, so a process keeps one register per Ractor. An
+    # explicitly constructed Context derives its own id from its identity:
+    # two explicit Contexts therefore never share mutable Lutaml state — the
+    # model substitutions declared in one, or the UnitsDB database built
+    # through them (unitsml-ruby#166).
+    def configuration_context_id
+      return DEFAULT_CONFIGURATION_CONTEXT_ID if default?
+
+      @configuration_context_id ||=
+        :"#{DEFAULT_CONFIGURATION_CONTEXT_ID}_#{object_id}"
+    end
+
+    # The Lutaml context built from #configuration_registry by
+    # `Configuration.context`, or nil until it is built. A Context owns it by
+    # identity and never adopts a register another Context built.
+    attr_accessor :lutaml_context
 
     # The asciiunits PARG artifact. A parsed artifact cannot be shared
     # between Ractors, so it is loaded once per Context.

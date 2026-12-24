@@ -7,6 +7,7 @@ module Unitsml
   class Formula
     include MathmlHelper
     include Compose::Composable
+    include ContextAware
 
     attr_accessor :value, :explicit_value, :root, :norm_text
 
@@ -19,11 +20,17 @@ module Unitsml
     # glyph.
     PLANE_ANGLE_UNIT_IDS = %w[deg arcmin arcsec ' '' prime double_prime].freeze
 
+    # context: the Context this formula resolves against; the current one
+    # when omitted. Every renderer runs in it, so a formula parsed under an
+    # explicit Context keeps rendering against that Context's UnitsDB data
+    # and registers after the parse block (unitsml-ruby#166).
     def initialize(value = [],
                    explicit_value: nil,
                    root: false,
                    orig_text: nil,
-                   norm_text: nil)
+                   norm_text: nil,
+                   context: nil)
+      own_context(context)
       @value = value
       @explicit_value = explicit_value
       @root = root
@@ -39,54 +46,68 @@ module Unitsml
     end
 
     def to_mathml(options = {})
-      guard_renderable!
-      options = update_options(options)
-      root ? root_mathml(options) : composed_mathml(options)
+      within_own_context do
+        guard_renderable!
+        options = update_options(options)
+        root ? root_mathml(options) : composed_mathml(options)
+      end
     end
 
     def to_latex(options = {})
-      guard_renderable!
-      with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options)
+      within_own_context do
+        guard_renderable!
+        with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options)
+      end
     end
 
     def to_asciimath(options = {})
-      guard_renderable!
-      with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
+      within_own_context do
+        guard_renderable!
+        with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
+      end
     end
 
     def to_html(options = {})
-      guard_renderable!
-      with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options)
+      within_own_context do
+        guard_renderable!
+        with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options)
+      end
     end
 
     def to_unicode(options = {})
-      guard_renderable!
-      with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
+      within_own_context do
+        guard_renderable!
+        with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
+      end
     end
 
     def to_xml(options = {})
-      guard_renderable!
-      options = update_options(options)
-      if (dimensions_array = extract_dimensions(value)).any?
-        dimensions(sort_dims(dimensions_array), options)
-      elsif /-$/.match?(@orig_text)
-        prefixes(options)
-      else
-        units(options)
+      within_own_context do
+        guard_renderable!
+        options = update_options(options)
+        if (dimensions_array = extract_dimensions(value)).any?
+          dimensions(sort_dims(dimensions_array), options)
+        elsif /-$/.match?(@orig_text)
+          prefixes(options)
+        else
+          units(options)
+        end
       end
     end
 
     def to_plurimath(options = {})
-      guard_renderable!
-      ensure_plurimath_defined!
-      options = update_options(options)
-      if @orig_text.match?(/-$/)
-        return Plurimath::Math.parse(to_asciimath(options),
-                                     :asciimath)
+      within_own_context do
+        guard_renderable!
+        ensure_plurimath_defined!
+        options = update_options(options)
+        if @orig_text.match?(/-$/)
+          Plurimath::Math.parse(to_asciimath(options), :asciimath)
+        else
+          Plurimath::Math.parse(
+            compact_mathml_for_plurimath(to_mathml(options)), :mathml
+          )
+        end
       end
-
-      Plurimath::Math.parse(compact_mathml_for_plurimath(to_mathml(options)),
-                            :mathml)
     end
 
     def dimensions_extraction

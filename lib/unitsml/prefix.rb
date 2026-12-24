@@ -3,10 +3,14 @@
 module Unitsml
   class Prefix
     include MathmlHelper
+    include ContextAware
 
     attr_accessor :prefix_name, :only_instance
 
-    def initialize(prefix_name, only_instance = false)
+    # context: the Context this prefix resolves against; the current one when
+    # omitted (see Unitsml::ContextAware).
+    def initialize(prefix_name, only_instance = false, context: nil)
+      own_context(context)
       @prefix_name = prefix_name
       @only_instance = only_instance
     end
@@ -17,8 +21,11 @@ module Unitsml
         only_instance == other&.only_instance
     end
 
+    # The UnitsDB record of this prefix, resolved in the owning Context.
     def prefix_instance
-      @prefix_instance ||= Unitsdb.prefixes.find_by_symbol_name(prefix_name)
+      within_own_context do
+        @prefix_instance ||= Unitsdb.prefixes.find_by_symbol_name(prefix_name)
+      end
     end
 
     def id
