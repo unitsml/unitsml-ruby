@@ -116,7 +116,7 @@ RSpec.describe Unitsml::Parser do
     end
   end
 
-  context "Unitsml example contains 'um' crashing while LutaML-Model integration in Plurimath" do
+  context "Unitsml example contains 'um' crashing while LutaML integration in Plurimath" do
     let(:exp) { "unitsml(um)" }
     let(:expected_value) do
       Plurimath::Math::Formula.new([
