@@ -13,6 +13,7 @@ module Unitsml
     end
 
     def mml_v4_from_xml(klass_ref, xml)
+      RactorXml.guard!("Unitsml::MathmlHelper.mml_v4_from_xml")
       mml_v4_class_for(klass_ref).from_xml(xml, register: mml_v4_register_id)
     end
 

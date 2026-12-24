@@ -69,9 +69,14 @@ collections, the localization corpus and formatter, the conversion register
 and memo, and the configuration registry.
 
 The raw UnitsDB dataset is the other global read-only piece: `Unitsml::Global.raw_unitsdb`
-loads it once in the main Ractor as a `Ractor.make_shareable` frozen hash.
-Worker Ractors reuse that frozen data and build their own typed database
-inside their Context.
+loads it in the main Ractor, makes it shareable, and publishes it as one
+frozen `[path, raw]` pair in a single `const_set` that is never removed, so
+concurrent readers see either nil or the complete published pair. The
+shared dataset exists only after main warmup: a worker Ractor spawned
+before the first main call reads nil and falls back to loading its own
+local copy, while a worker spawned after warmup reuses the published
+dataset. Worker Ractors build their own typed database inside their
+Context.
 
 The remaining Ractor-specific knowledge lives in `Unitsml::RactorSupport`:
 
@@ -132,6 +137,17 @@ about 2 ms per expression while the pure-Ruby engine runs at about 33 ms per
 expression (~16x slower). This tradeoff is revisited when the native engine
 becomes Ractor-safe.
 
+Worker Ractors also need a Ractor-safe XML adapter for XML/MathML parsing.
+Moxml resolves to its native leptris adapter when that binding is available
+and falls back to Nokogiri otherwise; Nokogiri's document methods raise
+`Ractor::UnsafeError` from a worker Ractor. `Unitsml::RactorXml.guard!` is
+called from `Unitsml::Unit#unit_mathml` and
+`Unitsml::MathmlHelper.mml_v4_from_xml` and raises
+`Unitsml::Errors::UnsafeXmlAdapterError` — naming the adapter and the remedy
+— when a worker Ractor would parse with an adapter other than leptris,
+instead of letting the raw Ractor error escape. Rendering in the main Ractor
+is unaffected by the guard.
+
 The Ractor specs (`spec/unitsml/unitsml_ractor_spec.rb`) cover rendering,
 conversion, localization, Context isolation, concurrent worker Ractors, and
 the shared Context across Fibers within a worker Ractor; the suite warms in
@@ -141,7 +157,10 @@ isolation directly. `spec/unitsml/unitsml_ractor_conformance_spec.rb` exercises 
 API inside a worker Ractor and explicit `context:` arguments;
 `spec/unitsml/unitsml_ractor_cold_worker_spec.rb` is the cold case, in a fresh
 process, and `spec/unitsml/ractor_warmup_spec.rb` covers what the warmup
-publishes.
+publishes. `spec/unitsml/global_spec.rb` covers the atomic publication of the
+shared raw dataset and the before/after warmup ordering between the main and
+worker Ractors; `spec/unitsml/ractor_xml_spec.rb` covers the Ractor XML adapter
+guard.
 
 Public entry points accept an explicit `context:` (`Unitsml.parse`,
 `Unitsml.compose`, and the `Unitsml::Unitsdb` query methods); without it they

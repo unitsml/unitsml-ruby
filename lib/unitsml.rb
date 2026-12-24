@@ -28,6 +28,7 @@ module Unitsml
   autoload :PrefixAdapter, "unitsml/prefix_adapter"
   autoload :RactorSupport, "unitsml/ractor_support"
   autoload :RactorWarmup, "unitsml/ractor_warmup"
+  autoload :RactorXml, "unitsml/ractor_xml"
   autoload :Sqrt, "unitsml/sqrt"
   autoload :Unit, "unitsml/unit"
   autoload :Unitsdb, "unitsml/unitsdb"
