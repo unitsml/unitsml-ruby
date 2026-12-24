@@ -9,6 +9,8 @@ module Unitsml
   # and division on non-ratio scales; the classification is pluggable
   # per quantity until the unitsdb scale-legality data lands (#130).
   class Quantity
+    include ContextAware
+
     attr_reader :value, :formula, :scale, :kind
 
     # Distinguishes an omitted unit keyword from an explicit nil.
@@ -22,29 +24,36 @@ module Unitsml
     # identifier or name, a QuantityKind, or :primary for the primary
     # quantity of a single unit). Untyped quantities (kind nil) keep the
     # dimension-only gating.
+    # context: the Context this quantity resolves against; the current one
+    # when omitted (see Unitsml::ContextAware).
     def initialize(value:, unit: ABSENT, unit_expression: ABSENT,
-                   scale: nil, kind: nil)
+                   scale: nil, kind: nil, context: nil)
       unless unit.equal?(ABSENT) || unit_expression.equal?(ABSENT)
         raise ArgumentError, "give only one of unit: or unit_expression:"
       end
 
-      @value = value
-      @formula = build_formula(unit.equal?(ABSENT) ? unit_expression : unit)
-      # The scale derives from the unitsdb scale_reference of the units in
-      # the expression (degC is continuous_interval); an explicit argument
-      # (the :difference typing of subtraction) overrides it.
-      @scale = (scale || derived_scale).to_sym
-      @kind = resolve_kind(kind)
+      own_context(context)
+      within_own_context do
+        @value = value
+        @formula = build_formula(unit.equal?(ABSENT) ? unit_expression : unit)
+        # The scale derives from the unitsdb scale_reference of the units in
+        # the expression (degC is continuous_interval); an explicit argument
+        # (the :difference typing of subtraction) overrides it.
+        @scale = (scale || derived_scale).to_sym
+        @kind = resolve_kind(kind)
+      end
     end
 
     # Canonical dimension identity; "1" (dimensionless) for pure numbers.
     def dimension_id
-      @dimension_id ||= begin
-        list = dimension_list
-        # A fractional vector (m^(1/2)) has no unitsdb dimension identity;
-        # none is asserted for it.
-        if list && !fractional_vector?
-          Utility.dim_id(list) || "1"
+      within_own_context do
+        @dimension_id ||= begin
+          list = dimension_list
+          # A fractional vector (m^(1/2)) has no unitsdb dimension identity;
+          # none is asserted for it.
+          if list && !fractional_vector?
+            Utility.dim_id(list) || "1"
+          end
         end
       end
     end
@@ -53,23 +62,19 @@ module Unitsml
     # Base-dimension exponents summed across the composed expression —
     # V (L²MT⁻³I⁻¹) times A (I¹) merges to the watt vector L²MT⁻³.
     def dimension_vector
-      # sqrt subtrees are not admitted: the parser overwrites the leaf
-      # exponents under a sqrt with 0.5 (sqrt(m) and sqrt(m^2) yield the
-      # same tree) and leaves composite radicands unhalved, so the tree
-      # does not determine the vector (#82 roots, deferred).
-      return nil if formula && sqrt_tree?(formula.value)
-      return fractional_dimension_vector if fractional_leaves?
-
-      list = raw_dimension_list
-      return nil if list.nil?
-
-      vector = list.each_with_object(Hash.new(0)) do |entry, acc|
-        exponent = entry[:exponent]
-        exponent = exponent.raw_value if exponent.respond_to?(:raw_value)
-        acc[entry[:dimension]] += exponent.to_i
+      within_own_context do
+        # sqrt subtrees are not admitted: the parser overwrites the leaf
+        # exponents under a sqrt with 0.5 (sqrt(m) and sqrt(m^2) yield the
+        # same tree) and leaves composite radicands unhalved, so the tree
+        # does not determine the vector (#82 roots, deferred).
+        if formula && sqrt_tree?(formula.value)
+          nil
+        elsif fractional_leaves?
+          fractional_dimension_vector
+        else
+          summed_dimension_vector
+        end
       end
-      vector.delete_if { |_, exponent| exponent.zero? }
-      vector
     end
 
     # Normalized unit expression text; the value's to_s for pure numbers.
@@ -82,6 +87,119 @@ module Unitsml
     # scalar; a bare Unit, Dimension or Formula operand is a magnitude-1
     # Quantity (Compose.quantity_operand).
     def *(other)
+      within_own_context { product(other) }
+    end
+
+    def /(other)
+      within_own_context { quotient(other) }
+    end
+
+    # R-A4: differences are legal on both ratio and interval scales;
+    # only the dimension identity must match. An operand in another unit
+    # is first converted into this quantity's unit with convert_to (exact;
+    # a difference operand skips the affine addends): 1 km + 1 m is
+    # 1001/1000 km, not 2 km.
+    def +(other)
+      within_own_context do
+        quantity_kind!(other)
+        gate_dimension!(other)
+        # differences sum to a difference (5 K + 5 K of difference converts
+        # to 10 K, never 283.15 K)
+        both_differences = [scale, other.scale].all?(:difference)
+        sum_scale = both_differences ? :difference : nil
+        Quantity.new(value: value + aligned_value(other), unit: copied_formula,
+                     scale: sum_scale, kind: kind || other.kind)
+      end
+    end
+
+    def -(other)
+      within_own_context do
+        quantity_kind!(other)
+        gate_dimension!(other)
+        # A difference of two quantities is difference-typed: its conversion
+        # skips the affine addends (20 degC - 15 degC converts to 5 K, not
+        # 278.15 K). Subtracting a difference from an absolute value shifts
+        # that value and keeps its scale (20 degC - 5 K of difference is
+        # 15 degC, which converts to 288.15 K).
+        result_scale = if other.scale == :difference && scale != :difference
+                         scale
+                       else
+                         :difference
+                       end
+        Quantity.new(value: value - aligned_value(other), unit: copied_formula,
+                     scale: result_scale, kind: kind || other.kind)
+      end
+    end
+
+    # R-A3: convert this quantity to another (dimension-compatible) unit
+    # using unitsdb canonical_conversion data, or conversion definitions
+    # supplied by the caller (definitions: a hash of unit ids/symbols to
+    # Conversion::Definition or Float64ConversionFrom instances) where
+    # given. Exact rational arithmetic throughout; the returned value is
+    # a Rational when a conversion was applied.
+    def convert_to(target_expression, definitions: nil)
+      within_own_context do
+        target_formula = target_formula_for(target_expression)
+        gate_dimension!(Quantity.new(value: 0,
+                                     unit_expression: target_formula.norm_text))
+
+        # a converted difference is still a difference
+        Quantity.new(
+          value: converted_value(target_formula, definitions),
+          unit_expression: target_formula.norm_text,
+          scale: scale == :difference ? :difference : nil,
+          kind: kind,
+        )
+      end
+    end
+
+    def ==(other)
+      other.is_a?(Quantity) && value == other.value &&
+        dimension_vector == other.dimension_vector && kinds_compatible?(other)
+    end
+
+    # The primary quantity of this quantity's unit, selected by the UnitsDB
+    # primary flag (never positional order); nil for pure numbers and
+    # composite expressions, which name no single unit record.
+    def primary_kind
+      within_own_context do
+        record = single_unit_record
+        record && QuantityKind.primary_for(record)
+      end
+    end
+    # rubocop:enable Metrics/AbcSize, Layout/LineLength
+
+    private
+
+    # The target of a conversion: a Formula is kept as given (never
+    # reparsed), anything else is a unit expression.
+    def target_formula_for(target_expression)
+      return target_expression if target_expression.is_a?(Formula)
+
+      Unitsml.parse(target_expression)
+    end
+
+    # The converted magnitude, exact throughout: a difference carries no
+    # affine addends.
+    def converted_value(target_formula, definitions)
+      src = Conversion.to_canonical(formula, definitions: definitions)
+      dst = Conversion.to_canonical(target_formula, definitions: definitions)
+      return difference_value(src, dst) if scale == :difference
+
+      affine_value(src, dst)
+    end
+
+    def difference_value(src, dst)
+      (Rational(value) * src.factor) / dst.factor
+    end
+
+    # value_target = (value * src.factor + src.offset - dst.offset) /
+    # dst.factor.
+    def affine_value(src, dst)
+      ((Rational(value) * src.factor) + src.offset - dst.offset) / dst.factor
+    end
+
+    def product(other)
       return scalar_product(other) if Compose.type?(Numeric, other)
 
       other = Compose.quantity_operand(other)
@@ -91,7 +209,7 @@ module Unitsml
     end
 
     # rubocop:disable-next Metrics/AbcSize
-    def /(other)
+    def quotient(other)
       if Compose.type?(Numeric, other)
         gate_zero!(other)
         gate_scaling!
@@ -111,86 +229,6 @@ module Unitsml
       Quantity.new(value: divide_values(value, other.value),
                    unit: compose(formula, other.formula, "/"))
     end
-
-    # R-A4: differences are legal on both ratio and interval scales;
-    # only the dimension identity must match. An operand in another unit
-    # is first converted into this quantity's unit with convert_to (exact;
-    # a difference operand skips the affine addends): 1 km + 1 m is
-    # 1001/1000 km, not 2 km.
-    def +(other)
-      quantity_kind!(other)
-      gate_dimension!(other)
-      # differences sum to a difference (5 K + 5 K of difference converts
-      # to 10 K, never 283.15 K)
-      both_differences = [scale, other.scale].all?(:difference)
-      sum_scale = both_differences ? :difference : nil
-      Quantity.new(value: value + aligned_value(other), unit: copied_formula,
-                   scale: sum_scale, kind: kind || other.kind)
-    end
-
-    def -(other)
-      quantity_kind!(other)
-      gate_dimension!(other)
-      # A difference of two quantities is difference-typed: its conversion
-      # skips the affine addends (20 degC - 15 degC converts to 5 K, not
-      # 278.15 K). Subtracting a difference from an absolute value shifts
-      # that value and keeps its scale (20 degC - 5 K of difference is
-      # 15 degC, which converts to 288.15 K).
-      result_scale = if other.scale == :difference && scale != :difference
-                       scale
-                     else
-                       :difference
-                     end
-      Quantity.new(value: value - aligned_value(other), unit: copied_formula,
-                   scale: result_scale, kind: kind || other.kind)
-    end
-
-    # R-A3: convert this quantity to another (dimension-compatible) unit
-    # using unitsdb canonical_conversion data, or conversion definitions
-    # supplied by the caller (definitions: a hash of unit ids/symbols to
-    # Conversion::Definition or Float64ConversionFrom instances) where
-    # given. Exact rational arithmetic throughout; the returned value is
-    # a Rational when a conversion was applied.
-    def convert_to(target_expression, definitions: nil)
-      target_formula = if target_expression.is_a?(Formula)
-                         target_expression
-                       else
-                         Unitsml.parse(target_expression)
-                       end
-      gate_target = Quantity.new(value: 0,
-                                 unit_expression: target_formula.norm_text)
-      gate_dimension!(gate_target)
-
-      src = Conversion.to_canonical(formula, definitions: definitions)
-      dst = Conversion.to_canonical(target_formula, definitions: definitions)
-      converted = if scale == :difference
-                    # differences carry no affine addends
-                    (Rational(value) * src.factor) / dst.factor
-                  else
-                    ((Rational(value) * src.factor) + src.offset - dst.offset) / dst.factor
-                  end
-
-      # a converted difference is still a difference
-      Quantity.new(value: converted, unit_expression: target_formula.norm_text,
-                   scale: scale == :difference ? :difference : nil,
-                   kind: kind)
-    end
-
-    def ==(other)
-      other.is_a?(Quantity) && value == other.value &&
-        dimension_vector == other.dimension_vector && kinds_compatible?(other)
-    end
-
-    # The primary quantity of this quantity's unit, selected by the UnitsDB
-    # primary flag (never positional order); nil for pure numbers and
-    # composite expressions, which name no single unit record.
-    def primary_kind
-      record = single_unit_record
-      record && QuantityKind.primary_for(record)
-    end
-    # rubocop:enable Metrics/AbcSize, Layout/LineLength
-
-    private
 
     # The other operand's magnitude in this quantity's unit. Same-unit and
     # pure-number operands are taken as-is (no conversion, value types
@@ -310,6 +348,28 @@ module Unitsml
 
       Utility.units2dimensions(extract_units(formula.value)) ||
         Conversion.dimension_entries(formula)
+    end
+
+    # The summed exponents of the raw dimension list; nil (no dimension
+    # identity) when the list itself is unknown.
+    def summed_dimension_vector
+      list = raw_dimension_list
+      return nil if list.nil?
+
+      vector = list.each_with_object(Hash.new(0)) do |entry, acc|
+        acc[entry[:dimension]] += summed_exponent(entry[:exponent])
+      end
+      vector.delete_if { |_, exponent| exponent.zero? }
+      vector
+    end
+
+    # An entry's exponent as an Integer: a parsed power (Number, Fenced)
+    # contributes its raw value, the conversion layer's entries themselves.
+    def summed_exponent(exponent)
+      if exponent.is_a?(Number) || exponent.is_a?(Fenced)
+        exponent = exponent.raw_value
+      end
+      exponent.to_i
     end
 
     # Formula#units renders XML; the dimension identity needs the raw

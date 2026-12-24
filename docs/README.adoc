@@ -167,6 +167,42 @@ Public entry points accept an explicit `context:` (`Unitsml.parse`,
 use `Unitsml::Context.current`. `Unitsml::Context.with(context)` scopes an
 arbitrary block to an explicit Context.
 
+A domain object keeps the Context it was created in: `Formula`, `Unit`,
+`Prefix`, `Dimension` and `Quantity` carry it as `#context`, and every later
+resolution — UnitsDB lookups, rendering, conversion, dimension gating — runs
+in that Context, whatever Context is current by then. So an explicit `context:`
+scopes more than the call that received it:
+
+[source,ruby]
+----
+context = Unitsml::Context.new
+formula = Unitsml.parse("unitsml(km)", context: context)
+
+formula.to_xml           # resolves against context, not Context.current
+formula.context          # => the owning Context
+----
+
+The domain classes take the same argument directly (`Unitsml::Unit.new("m",
+context: context)`, `Unitsml::Quantity.new(value: 2, unit_expression: "km",
+context: context)`), and a quantity derived from another one inherits its
+Context. Ownership is an identity, not a value: it takes no part in `==`, and
+an object graph carrying a Context can be moved across a Ractor boundary but
+never shared, since the Context is per-Ractor mutable state.
+
+`Unitsml::Configuration.context` is keyed per Unitsml Context as well. The
+ambient Contexts of one Ractor share the per-Ractor `unitsml_ruby` register,
+so a process keeps one register per Ractor; an explicitly constructed Context
+owns a register of its own, so two Contexts never share Lutaml state — the
+model substitutions declared in one, or the UnitsDB database built through
+them. Register setup stays main-Ractor-only: a model registered in an
+explicit Context (`Unitsml::Configuration.register_model`) applies in that
+Context in the main Ractor and is not reproduced in worker Ractors, which
+materialize models through the `:default` register. Both contracts are
+specified: `spec/unitsml/context_spec.rb` covers ownership and two concurrent
+Contexts, `spec/unitsml/configuration_spec.rb` the per-Context register, and
+`spec/unitsml/unitsml_ractor_conformance_spec.rb` the same contract inside a
+worker Ractor.
+
 Dependency audit for worker Ractors:
 
 * `unitsdb` — the raw dataset is global read-only content shared through

@@ -5,12 +5,18 @@ module Unitsml
     include MathmlHelper
     include Compose::Composable
     include PowerNumerator
+    include ContextAware
 
     attr_accessor :dimension_name
 
-    def initialize(dimension_name, power_numerator = nil)
-      @dimension_name = safe_dimension_name(dimension_name)
-      self.power_numerator = power_numerator
+    # context: the Context this dimension resolves against; the current one
+    # when omitted (see Unitsml::ContextAware).
+    def initialize(dimension_name, power_numerator = nil, context: nil)
+      own_context(context)
+      within_own_context do
+        @dimension_name = safe_dimension_name(dimension_name)
+        self.power_numerator = power_numerator
+      end
     end
 
     def ==(other)
@@ -19,8 +25,12 @@ module Unitsml
         power_numerator == other&.power_numerator
     end
 
+    # The UnitsDB record of this dimension, resolved in the owning Context.
     def dim_instance
-      @dim_instance ||= Unitsdb.dimensions.find_parsables_by_id(dimension_name)
+      within_own_context do
+        @dim_instance ||=
+          Unitsdb.dimensions.find_parsables_by_id(dimension_name)
+      end
     end
 
     def dim_symbols
@@ -63,14 +73,16 @@ module Unitsml
     end
 
     def to_xml(_options = {})
-      attributes = {
-        symbol: dim_instance.processed_symbol,
-        power_numerator: power_numerator&.raw_value || 1,
-      }
-      Model::DimensionQuantities.const_get(modelize(element_name)).new(
-        **attributes,
-        lutaml_register: Configuration.lutaml_register_id,
-      )
+      within_own_context do
+        attributes = {
+          symbol: dim_instance.processed_symbol,
+          power_numerator: power_numerator&.raw_value || 1,
+        }
+        Model::DimensionQuantities.const_get(modelize(element_name)).new(
+          **attributes,
+          lutaml_register: Configuration.lutaml_register_id,
+        )
+      end
     end
 
     def xml_instances_hash(options)
