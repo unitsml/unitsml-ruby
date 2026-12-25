@@ -88,6 +88,15 @@ module Unitsml
     # identity and never adopts a register another Context built.
     attr_accessor :lutaml_context
 
+    # A Context is the per-Ractor mutable state behind every domain object,
+    # and a deep freeze reaches the UnitsDB records its caches hold. Refuse
+    # `Ractor.make_shareable(formula)` (which walks the graph and calls
+    # #freeze) with a clear error instead of freezing shared state
+    # (unitsml-ruby#167).
+    def freeze
+      raise Errors::ShareableContextError
+    end
+
     # The asciiunits PARG artifact. A parsed artifact cannot be shared
     # between Ractors, so it is loaded once per Context.
     def artifact

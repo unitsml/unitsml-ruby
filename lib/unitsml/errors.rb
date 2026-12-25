@@ -25,6 +25,8 @@ module Unitsml
     autoload :InvalidUnitRegisterError, "unitsml/errors/quantity_errors"
     autoload :UnknownDimensionError, "unitsml/errors/unknown_dimension_error"
     autoload :UnknownPrefixError, "unitsml/errors/unknown_prefix_error"
+    autoload :ShareableContextError,
+             "unitsml/errors/shareable_context_error"
     autoload :UnknownUnitError, "unitsml/errors/unknown_unit_error"
     autoload :UnsafeXmlAdapterError,
              "unitsml/errors/unsafe_xml_adapter_error"

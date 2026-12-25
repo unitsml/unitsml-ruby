@@ -148,6 +148,34 @@ called from `Unitsml::Unit#unit_mathml` and
 instead of letting the raw Ractor error escape. Rendering in the main Ractor
 is unaffected by the guard.
 
+=== Results crossing a Ractor boundary
+
+A `Formula`, `Unit`, `Prefix`, `Dimension` or `Quantity` is bound to the
+Context that created it, and a Context holds per-Ractor mutable state — the
+UnitsDB cache, the render and conversion registers. A worker's result
+therefore reaches the main Ractor, or another worker, as a *copy*: Ractor
+copies what is not shareable, and the object that arrives renders like the
+original. Do not expect shared identity across the boundary.
+
+Making a domain object shareable is refused on purpose:
+`Ractor.make_shareable(formula)` raises
+`Unitsml::Errors::ShareableContextError`, because a deep freeze would walk
+into the owning Context and freeze the UnitsDB records its caches hold for
+the whole main Ractor. A shallow `formula.freeze` is harmless and the
+frozen object still renders. To feed one parsed expression to many workers,
+pass the source expression or the rendered string:
+
+[source,ruby]
+----
+workers = %i[xml mathml latex].map do |format|
+  Ractor.new("unitsml(kg*m/s^2)", format) { |expr, fmt| Unitsml.parse(expr).public_send("to_#{fmt}") }
+end
+workers.map(&:value)
+----
+
+`spec/unitsml/unitsml_ractor_result_shareability_spec.rb` pins the copy
+hand-off and the refused freeze.
+
 The Ractor specs (`spec/unitsml/unitsml_ractor_spec.rb`) cover rendering,
 conversion, localization, Context isolation, concurrent worker Ractors, and
 the shared Context across Fibers within a worker Ractor; the suite warms in
