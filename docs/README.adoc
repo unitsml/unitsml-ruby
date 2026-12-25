@@ -161,7 +161,9 @@ Making a domain object shareable is refused on purpose:
 `Ractor.make_shareable(formula)` raises
 `Unitsml::Errors::ShareableContextError`, because a deep freeze would walk
 into the owning Context and freeze the UnitsDB records its caches hold for
-the whole main Ractor. A shallow `formula.freeze` is harmless and the
+the whole main Ractor. (Ruby 4.1 wraps a raising `freeze` in
+`Ractor::Error: raised calling #freeze`; there the `ShareableContextError`
+is the cause.) A shallow `formula.freeze` is harmless and the
 frozen object still renders. To feed one parsed expression to many workers,
 pass the source expression or the rendered string:
 
