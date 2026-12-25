@@ -12,6 +12,17 @@ RSpec.describe "Unitsml results across Ractor boundaries" do # rubocop:disable R
 
   let(:expression) { "unitsml(kg*m/s^2)" }
 
+  # Ruby 4.1.0 final wraps a raising #freeze in `Ractor::Error: raised
+  # calling #freeze` and keeps the library's error as the cause; 4.1.0
+  # previews and 4.0 let the library's error through unchanged.
+  def expect_shareable_context_error
+    raise_error do |error|
+      surfaces = [Ractor::Error, Unitsml::Errors::ShareableContextError]
+      expect(surfaces).to include(error.class)
+      expect(error.cause || error).to be_a(Unitsml::Errors::ShareableContextError)
+    end
+  end
+
   it "hands a worker's result back as a copy that renders like main's" do
     expected = Unitsml.parse(expression).to_xml
 
@@ -29,7 +40,7 @@ RSpec.describe "Unitsml results across Ractor boundaries" do # rubocop:disable R
     formula = Unitsml.parse(expression)
 
     expect { Ractor.make_shareable(formula) }
-      .to raise_error(Unitsml::Errors::ShareableContextError)
+      .to expect_shareable_context_error
 
     # The refusal leaves main able to memoize: a deep freeze of the graph
     # failed the next resolution with "can't modify frozen Hash" on the
@@ -42,9 +53,9 @@ RSpec.describe "Unitsml results across Ractor boundaries" do # rubocop:disable R
     quantity = Unitsml::Quantity.new(value: 10, unit: expression)
 
     expect { Ractor.make_shareable(quantity) }
-      .to raise_error(Unitsml::Errors::ShareableContextError)
+      .to expect_shareable_context_error
     expect { Ractor.make_shareable(Unitsml::Context.new) }
-      .to raise_error(Unitsml::Errors::ShareableContextError)
+      .to expect_shareable_context_error
   end
 
   it "still renders a Formula frozen on its own (a shallow freeze)" do
