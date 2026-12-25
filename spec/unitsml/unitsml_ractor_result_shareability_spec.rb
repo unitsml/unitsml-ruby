@@ -12,19 +12,13 @@ RSpec.describe "Unitsml results across Ractor boundaries" do # rubocop:disable R
 
   let(:expression) { "unitsml(kg*m/s^2)" }
 
-  # Ruby 4.1 wraps a raising #freeze in `Ractor::Error: raised calling
-  # #freeze` and keeps the library's error as the cause; Ruby 4.0 lets it
-  # through unchanged.
-  def a_shareable_context_error
-    if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("4.1")
-      Ractor::Error
-    else
-      Unitsml::Errors::ShareableContextError
-    end
-  end
-
+  # Ruby 4.1.0 final wraps a raising #freeze in `Ractor::Error: raised
+  # calling #freeze` and keeps the library's error as the cause; 4.1.0
+  # previews and 4.0 let the library's error through unchanged.
   def expect_shareable_context_error
-    raise_error(a_shareable_context_error) do |error|
+    raise_error do |error|
+      surfaces = [Ractor::Error, Unitsml::Errors::ShareableContextError]
+      expect(surfaces).to include(error.class)
       expect(error.cause || error).to be_a(Unitsml::Errors::ShareableContextError)
     end
   end
