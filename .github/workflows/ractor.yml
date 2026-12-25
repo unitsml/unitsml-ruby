@@ -12,7 +12,7 @@ name: ractor
 # The main rake workflow covers the full suite across the shared matrix;
 # this workflow pins the cold-worker leg to Ruby 4.1, where the failure it
 # guards against first appears. "4.1" tracks the latest 4.1 build
-# ruby/setup-ruby ships (4.1.0-preview2 at the time of writing).
+# ruby/setup-ruby ships (4.1.0 final since setup-ruby v1.350.0).
 on:
   push:
     branches: [ main ]
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+      - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "4.1"
           bundler-cache: true
