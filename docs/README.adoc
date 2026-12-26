@@ -426,7 +426,7 @@ intermediate chain value is still usable — only rendering it is rejected):
 [source,ruby]
 ----
 Unitsml::Unit.new("W").ext("/").to_latex        # raises MisplacedExtenderError
-Unitsml::Unit.new("W").ext("/").unit("m", -1).to_latex # ok — "W/m^-1"
+Unitsml::Unit.new("W").ext("/").unit("m", -1).to_latex # ok — "\ensuremath{\mathrm{W}}\cdot \ensuremath{\mathrm{m}}^-1"
 ----
 
 A unit is referenced by its symbol id, exactly as in a parsed string

@@ -25,7 +25,7 @@ module Unitsml
     end
 
     def to_latex(options = {})
-      multiplier(options[:multiplier] || "/")
+      multiplier(options[:multiplier] || "\\cdot ")
     end
 
     def to_asciimath(options = {})

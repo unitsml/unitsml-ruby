@@ -47,7 +47,7 @@ RSpec.describe "node render methods with default options" do # rubocop:disable R
 
     expect(extender.to_mathml[:method_name]).to eq(:mo)
     expect([extender.to_latex, extender.to_asciimath, extender.to_html,
-            extender.to_unicode]).to eq(["/", "*", "&#x22c5;", "·"])
+            extender.to_unicode]).to eq(["\\cdot ", "*", "&#x22c5;", "·"])
   end
 
   it "renders a Sqrt without arguments" do

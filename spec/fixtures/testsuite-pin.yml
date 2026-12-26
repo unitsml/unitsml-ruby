@@ -4,4 +4,4 @@
 # Move it forward in one deliberate commit when the testsuite changes.
 ---
 repository: https://github.com/unitsml/unitsml-testsuite
-commit: 1da5f4c646d783f8cc378a704125c95ec08861a5
+commit: 49734809a78bff5735177891ba374d73b54f8bd3
