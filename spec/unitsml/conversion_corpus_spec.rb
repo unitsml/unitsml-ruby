@@ -6,10 +6,17 @@
 # (github.com/unitsml/unitsml-testsuite, corpora/conversions) — the same
 # oracle unitsml-ts replays for conversion parity. Point
 # CONVERSION_CORPUS_DIR at a checkout of the testsuite repository; the
-# CI workflow does this automatically.
+# CI workflow does this automatically. Generations are append-only (v2/,
+# v3/... beside the generation-1 file at the root): the newest generation
+# present is replayed.
 RSpec.describe "unitsml-testsuite conversion corpus" do
+  newest_generation = lambda do |dir|
+    generations = Dir.glob(File.join(dir, "v*", "expected-conversions.json"))
+                     .sort_by { |path| File.basename(File.dirname(path)).delete("v").to_i }
+    generations.last || File.join(dir, "expected-conversions.json")
+  end
   corpus_dir = ENV.fetch("CONVERSION_CORPUS_DIR", nil)
-  corpus_file = corpus_dir && File.join(corpus_dir, "expected-conversions.json")
+  corpus_file = corpus_dir && newest_generation.call(corpus_dir)
 
   before(:all) do
     unless corpus_file
@@ -83,7 +90,8 @@ RSpec.describe "unitsml-testsuite conversion corpus" do
       quantity = quantity - other
     end
     result = quantity.convert_to(case_entry.fetch("target"),
-                                 definitions: definitions_hash(case_entry))
+                                 definitions: definitions_hash(case_entry),
+                                 equivalence: case_entry["equivalence"])
     expected = Rational(case_entry.fetch("expected"))
     return if result.value == expected
 
@@ -149,10 +157,15 @@ RSpec.describe "unitsml-testsuite conversion corpus" do
     elsif case_entry["xml"]
       definition_from(case_entry).resolve_initial_unit
     else
-      Unitsml::Quantity.new(value: Rational(case_entry.fetch("value")),
-                            unit_expression: case_entry.fetch("unit_expression"))
-        .convert_to(case_entry.fetch("target"),
-                    definitions: definitions_hash(case_entry))
+      quantity = Unitsml::Quantity.new(value: Rational(case_entry.fetch("value")),
+                                       unit_expression: case_entry.fetch("unit_expression"))
+      if case_entry["other_value"]
+        quantity -= Unitsml::Quantity.new(value: Rational(case_entry.fetch("other_value")),
+                                          unit_expression: case_entry.fetch("other_unit_expression"))
+      end
+      quantity.convert_to(case_entry.fetch("target"),
+                          definitions: definitions_hash(case_entry),
+                          equivalence: case_entry["equivalence"])
     end
   end
 end
