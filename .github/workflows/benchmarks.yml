@@ -1,0 +1,30 @@
+name: benchmarks
+
+# Informational only (unitsml-ruby#184), never a gate: runs the reproducible
+# benchmark nightly and on dispatch. The log carries the versions, hardware
+# and numbers; docs/README.adoc quotes one such run.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 4 * * *"
+  pull_request:
+    paths:
+      - ".github/workflows/benchmarks.yml"
+      - "scripts/benchmark_unitsml.rb"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "4.1"
+          bundler-cache: true
+
+      - name: Benchmark
+        run: bundle exec ruby scripts/benchmark_unitsml.rb
