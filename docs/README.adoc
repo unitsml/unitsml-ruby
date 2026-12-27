@@ -980,6 +980,66 @@ The exit status is 0 on success, 1 for a UnitsML error (an unparseable
 expression, a failed conversion, no matching record) and 2 for a usage error.
 `unitsml help COMMAND` documents a command's options.
 
+== Benchmarks
+
+`scripts/benchmark_unitsml.rb` is the reproducible benchmark: cold start,
+then throughput and memory over a fixed 10-expression corpus. One round is
+one pass over the corpus, so the default 1000 rounds is 10_000 operations
+per row. Every run prints the versions and the hardware it measured with —
+compare numbers within one environment only.
+
+[source,console]
+----
+$ bundle exec ruby scripts/benchmark_unitsml.rb [rounds]
+----
+
+The `benchmarks` workflow runs it nightly and on dispatch (informational,
+never a gate). One run on a GitHub-hosted `ubuntu-latest` runner (AMD EPYC
+9V74, 4 cores) with unitsml 0.6.28, unitsdb data 2.2.8, lutaml 0.12.53 and
+Ruby 4.1.0:
+
+[cols="2,1,1,1,1",options="header"]
+|===
+| Row | ops/s | µs/op | objects/op | RSS
+
+| parse
+| 6520
+| 153
+| 150
+| 94 MB
+
+| render LaTeX
+| 6936
+| 144
+| 25
+| 94 MB
+
+| render UnitsML XML
+| 104
+| 9584
+| 3399
+| 313 MB
+
+| convert (canonical)
+| 631
+| 1585
+| 514
+| 322 MB
+
+| convert (equivalence)
+| 458
+| 2182
+| 437
+| 325 MB
+|===
+
+Cold start on the same runner: 0.099 s for the interpreter, 0.381 s for
+`require "unitsml"`, and 4.269 s for the first parse, which loads the
+UnitsDB data (47 MB resident after load). Parsing and LaTeX rendering are
+allocation-light; UnitsML XML rendering and conversion dominate — XML
+because every MathML symbol goes through the mml stack, conversion because
+each hop walks the canonical chain of every unit in the expression.
+
 == Development
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run
