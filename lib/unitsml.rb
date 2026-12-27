@@ -6,11 +6,13 @@ require "mml"
 module Unitsml
   module_function
 
+  autoload :CLI, "unitsml/cli"
   autoload :Compose, "unitsml/compose"
   autoload :Context, "unitsml/context"
   autoload :ContextAware, "unitsml/context_aware"
   autoload :Dimension, "unitsml/dimension"
   autoload :Configuration, "unitsml/configuration"
+  autoload :Equivalency, "unitsml/equivalency"
   autoload :Errors, "unitsml/errors"
   autoload :Extender, "unitsml/extender"
   autoload :Fenced, "unitsml/fenced"

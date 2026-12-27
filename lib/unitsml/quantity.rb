@@ -137,19 +137,18 @@ module Unitsml
     # Conversion::Definition or Float64ConversionFrom instances) where
     # given. Exact rational arithmetic throughout; the returned value is
     # a Rational when a conversion was applied.
-    def convert_to(target_expression, definitions: nil)
+    #
+    # equivalence: converts across dimensions through a named physical
+    # relation (:spectral, :mass_energy, :temperature_energy — see
+    # Equivalency); ignored when the dimensions already match.
+    def convert_to(target_expression, definitions: nil, equivalence: nil)
       within_own_context do
         target_formula = target_formula_for(target_expression)
-        gate_dimension!(Quantity.new(value: 0,
-                                     unit_expression: target_formula.norm_text))
+        if equivalence
+          return equivalent_value(target_formula, definitions, equivalence)
+        end
 
-        # a converted difference is still a difference
-        Quantity.new(
-          value: converted_value(target_formula, definitions),
-          unit_expression: target_formula.norm_text,
-          scale: scale == :difference ? :difference : nil,
-          kind: kind,
-        )
+        plain_conversion(target_formula, definitions)
       end
     end
 
@@ -177,6 +176,69 @@ module Unitsml
       return target_expression if target_expression.is_a?(Formula)
 
       Unitsml.parse(target_expression)
+    end
+
+    def plain_conversion(target_formula, definitions)
+      gate_dimension!(Quantity.new(value: 0,
+                                   unit_expression: target_formula.norm_text))
+
+      # a converted difference is still a difference
+      Quantity.new(
+        value: converted_value(target_formula, definitions),
+        unit_expression: target_formula.norm_text,
+        scale: scale == :difference ? :difference : nil,
+        kind: kind,
+      )
+    end
+
+    # Cross-dimension conversion through a named relation (Equivalency):
+    # the source becomes its canonical SI value (offset included), the
+    # relation maps that into the target's canonical SI unit, and the
+    # target's factor and offset give the result in the requested unit.
+    def equivalent_value(target_formula, definitions, equivalence)
+      name = Equivalency.resolve(equivalence)
+      target = Quantity.new(value: 0, unit: target_formula)
+      return plain_conversion(target_formula, definitions) if
+        dimension_vector && target.dimension_vector == dimension_vector
+
+      if scale == :difference
+        raise Errors::ConversionError,
+              "the #{name} equivalence applies to absolute quantities, " \
+              "not differences"
+      end
+
+      relation = Equivalency.relation(
+        name, *equivalence_classes(target)
+      )
+      apply_equivalence(relation, target_formula, definitions)
+    end
+
+    # The source and target dimension classes of an equivalence, or a
+    # typed error when either dimension has no relation data.
+    def equivalence_classes(target)
+      source_class = Equivalency.classify(dimension_vector)
+      target_class = Equivalency.classify(target.dimension_vector)
+      if source_class.nil? || target_class.nil?
+        raise Errors::ConversionError,
+              "equivalence cannot classify the dimensions " \
+              "#{dimension_id.inspect} and #{target.dimension_id.inspect}"
+      end
+
+      [source_class, target_class]
+    end
+
+    def apply_equivalence(relation, target_formula, definitions)
+      src = Conversion.to_canonical(formula, definitions: definitions)
+      dst = Conversion.to_canonical(target_formula, definitions: definitions)
+      si_target = relation.call(si_value(src))
+      Quantity.new(value: (si_target - dst.offset) / dst.factor,
+                   unit_expression: target_formula.norm_text)
+    end
+
+    # The source magnitude in its canonical SI unit (the affine offset is
+    # where an interval unit such as degC becomes kelvin).
+    def si_value(src)
+      (Rational(value) * src.factor) + src.offset
     end
 
     # The converted magnitude, exact throughout: a difference carries no
