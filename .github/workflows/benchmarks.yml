@@ -7,6 +7,10 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "30 4 * * *"
+  pull_request:
+    paths:
+      - ".github/workflows/benchmarks.yml"
+      - "scripts/benchmark_unitsml.rb"
 
 permissions:
   contents: read
