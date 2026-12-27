@@ -22,7 +22,8 @@ XML syntax for:
 Composite units
 
 * Parser for the UnitsML  parser - Parses UnitsML expressions.
-* Unit Converter - Converts units between formats.
+* Unit converter - Converts quantities between units, and across dimensions
+  through named equivalences.
 * Formatter - Formats units for display in various formats.
 
 
@@ -566,12 +567,120 @@ s = Unitsml::Quantity.new(value: 2, unit: "s")
 (w_per_m * s).norm_text  # => "W*m^(-1)*s"
 ----
 
-Some behavior is unchanged and is tracked in issue #82. Fractional powers and
-square roots are not handled exactly in `dimension_vector` and `dimension_id`.
-Dimension leaves such as `dim_L` do not contribute to `dimension_vector`, and
-dividing by a dimension does not invert it. Adding or subtracting two interval
-scale quantities still returns a ratio scale result. Quantities with a unit and
-a dimension cannot be combined and raise `Unitsml::Errors::MixedTermsError`.
+Some limits remain. `dimension_vector` reports an exact rational exponent for
+a written fractional power such as `m^(1/2)`, but a `sqrt(...)` term contributes
+nothing. Dimension leaves such as `dim_L` contribute to neither
+`dimension_vector` nor `dimension_id`, and a unit and a dimension cannot be
+combined: composing them raises `Unitsml::Errors::MixedTermsError`, and
+arithmetic on quantities of different dimensions raises
+`Unitsml::Errors::DimensionMismatchError`. With interval-scale quantities, a
+sum keeps the interval scale while a difference is a difference quantity
+(`scale` is `:difference`).
+
+==== Conversion between units
+
+`Unitsml::Quantity#convert_to` converts a quantity into another unit
+expression of the same dimension. The result is a new `Quantity`; the receiver
+is unchanged. Values are exact: the conversion runs in `Rational` arithmetic
+(a float input is read at its exact value, so `1.5` is `3/2`); call
+`value.to_f` for a decimal.
+
+[source,ruby]
+----
+q = Unitsml::Quantity.new(value: 100, unit: "km/h")
+q.convert_to("m/s").value          # => (250/9)
+q.convert_to("m/s").value.to_f     # => 27.77777777777778
+
+Unitsml::Quantity.new(value: 20, unit: "degC").convert_to("K").value
+# => (5863/20)
+
+hot = Unitsml::Quantity.new(value: 25, unit: "degC")
+cold = Unitsml::Quantity.new(value: 20, unit: "degC")
+(hot - cold).convert_to("degF").value   # => 9 (a difference carries no offset)
+----
+
+A difference quantity (the result of subtracting two quantities of the same
+kind) converts without the affine offset: 5 degC of difference is 5 K, or
+9 degF. A target of another dimension raises
+`Unitsml::Errors::ConversionError` unless an equivalence is named (see
+<<equivalency-conversions, Equivalency conversions>>).
+
+A unit UnitsDB holds no canonical conversion for (such as `eV`) raises
+`Unitsml::Errors::ConversionError` too. Supply the missing hop — or override
+the canonical one — through `definitions:`, a hash keyed by the unit's
+identifier or symbol id. Each definition wraps a UnitsML
+`Float64ConversionFrom` element:
+
+[source,ruby]
+----
+unit = Unitsml::Model::Unit.from_xml(<<~XML)
+  <Unit xmlns="https://schemas.unitsml.org/unitsml/1.0" xml:id="degF">
+    <Conversions>
+      <Float64ConversionFrom xml:id="degF_from_K" initialUnit="#NISTu5"
+        initialAddend="-273.15" multiplicand="9" divisor="5" finalAddend="32"
+        exact="true"/>
+    </Conversions>
+  </Unit>
+XML
+
+definition = Unitsml::Conversion::Definition.new(
+  unit.conversions.float64_conversion_from,
+)
+Unitsml::Quantity.new(value: 20, unit: "degC")
+                 .convert_to("degF", definitions: { "degF" => definition }).value
+# => 68
+----
+
+When a supplied definition and the canonical data describe the same hop, the
+two must agree; a disagreement raises `Unitsml::Errors::ConversionError`.
+
+[[equivalency-conversions]]
+
+==== Equivalency conversions
+
+`convert_to` converts _across_ dimensions when `equivalence:` names the
+physical relation. The relations use the exact SI defining constants (the
+speed of light, the Planck constant and the Boltzmann constant), so the
+results stay exact rationals.
+
+[cols="1,3"]
+|===
+| `:spectral`
+| wavelength (length), frequency (time^-1), photon energy and wavenumber
+(length^-1), related through `c`, `h`, `E = hc/λ` and `ν = c/λ`
+
+| `:mass_energy`
+| mass and energy, through `E = mc²`
+
+| `:temperature_energy`
+| thermodynamic temperature and energy, through `E = k_B·T`
+|===
+
+[source,ruby]
+----
+photon = Unitsml::Quantity.new(value: 500, unit: "nm")
+photon.convert_to("THz", equivalence: :spectral).value
+# => (149896229/250000)
+photon.convert_to("cm^-1", equivalence: :spectral).value
+# => 20000
+
+Unitsml::Quantity.new(value: 1, unit: "kg")
+                 .convert_to("J", equivalence: :mass_energy).value
+# => (89875517873681764/1)
+
+Unitsml::Quantity.new(value: 20, unit: "degC")
+                 .convert_to("J", equivalence: :temperature_energy).value.to_f
+# => 4.0473725435e-21
+----
+
+The temperature equivalence reaches kelvin through the affine offset: 20 degC
+is 293.15 K.
+
+An equivalence is ignored when the two dimensions already match (the plain
+conversion applies). Otherwise the source and the target must be a pair the
+named equivalence relates: a pair it does not relate, a dimension it cannot
+classify, a difference quantity and an unknown equivalence name all raise
+`Unitsml::Errors::ConversionError`.
 
 
 === Format representation
@@ -813,6 +922,63 @@ functionality. You need to explicitly install it, please follow the installtion
 instructions in the
 https://github.com/plurimath/plurimath?tab=readme-ov-file#installation[*Plurimath*]
 repository.
+
+== Command line
+
+The gem installs an `unitsml` executable (backed by `Unitsml::CLI`) for the
+same operations the library offers:
+
+[source,console]
+----
+$ unitsml parse "unitsml(m/s)"
+norm_text: m/s
+dimension:  NISTd11
+kind:       -
+
+$ unitsml parse "unitsml(m/s)" --format latex
+\ensuremath{\mathrm{m}}\cdot \ensuremath{\mathrm{s}}^-1
+
+$ unitsml convert 100 km/h --to m/s
+250/9 m/s
+
+$ unitsml convert 500 nm --to THz --equivalence spectral
+149896229/250000 THz
+
+$ unitsml lookup degK
+unit:      kelvin
+names:     kelvin
+symbols:   K, degK
+ids:       nist:NISTu5, unitsml:u:kelvin
+kind:      ITS-90 temperature (K)
+scale:     continuous_ratio
+system:    si-base
+root:      true
+
+$ unitsml lookup kilo --prefixes
+prefix:    kilo
+symbols:   k
+value:     10^3
+ids:       nist:NISTp10_3, unitsml:p:kilo
+----
+
+`parse` takes an AsciiUnits expression (with or without the `unitsml(...)`
+wrapper); `--format xml|mathml|latex|asciimath|html|unicode` renders it in one
+format, and `--json` prints a JSON object instead of text.
+
+`convert` takes a value (`100`, `1.5` or `3/2`) and a unit expression.
+`--to` names the target, `--decimal` prints a float,
+`--equivalence spectral|mass_energy|temperature_energy` converts across
+dimensions (see <<equivalency-conversions>>), and `--definitions FILE` names a
+UnitsML `<Unit>` document whose `Float64ConversionFrom` supplies the missing
+hop.
+
+`lookup` finds a UnitsDB unit by symbol, identifier or name; `--prefixes`,
+`--quantities` and `--dimensions` select the other collections, and `--json`
+prints a JSON object.
+
+The exit status is 0 on success, 1 for a UnitsML error (an unparseable
+expression, a failed conversion, no matching record) and 2 for a usage error.
+`unitsml help COMMAND` documents a command's options.
 
 == Development
 
