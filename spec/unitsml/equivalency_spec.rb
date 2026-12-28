@@ -111,8 +111,8 @@ RSpec.describe Unitsml::Equivalency do
     end
 
     it "refuses a dimension it cannot classify" do
-      # eV is a root unit without canonical data in unitsdb today.
-      expect { converted(20, "degC", "eV", :temperature_energy) }
+      # pH is a logarithmic unit without a linear conversion.
+      expect { converted(20, "degC", "pH", :temperature_energy) }
         .to raise_error(
           Unitsml::Errors::ConversionError,
           /cannot classify the dimensions/,
