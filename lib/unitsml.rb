@@ -20,6 +20,7 @@ module Unitsml
   autoload :Formula, "unitsml/formula"
   autoload :Global, "unitsml/global"
   autoload :Localization, "unitsml/localization"
+  autoload :Logarithmic, "unitsml/logarithmic"
   autoload :MathmlHelper, "unitsml/mathml_helper"
   autoload :Model, "unitsml/model"
   autoload :Namespace, "unitsml/namespace"

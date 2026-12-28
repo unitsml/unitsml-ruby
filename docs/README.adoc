@@ -634,6 +634,30 @@ Unitsml::Quantity.new(value: 20, unit: "degC")
 When a supplied definition and the canonical data describe the same hop, the
 two must agree; a disagreement raises `Unitsml::Errors::ConversionError`.
 
+==== Logarithmic levels
+
+A unit carrying `logarithmic_conversion` (unitsdb schema 2.3.0 — the neper,
+the bel, the decibel, dBm, …) defines a level of a linear value,
+`L = coefficient * log_base(x / x0)`, where `x0 = reference_value *
+reference_unit` and `reference_unit` is absent for a ratio of the same
+quantity. `convert_to` crosses between the level and its reference
+dimension:
+
+[source,ruby]
+----
+Unitsml::Quantity.new(value: 30, unit: "dBm").convert_to("W").value   # => 1
+Unitsml::Quantity.new(value: 1, unit: "W").convert_to("dBm").value    # => 30
+Unitsml::Quantity.new(value: 10, unit: "dB").convert_to("m/m").value  # => 10
+Unitsml::Quantity.new(value: 10, unit: "dB").convert_to("bel").value  # => 1
+Unitsml::Quantity.new(value: 1000, unit: "mW").convert_to("dBm").value # => 30
+----
+
+The relation runs in exact `Rational` arithmetic: a power or logarithm that
+is not rational — 3 dBm in watts is 10^(3/10) W, and 2 W is not a whole
+number of dBm — raises `Unitsml::Errors::InexactPowerError`, as a
+fractional unit power does. A level's dimension is the dimension of its
+reference unit: 30 dBm does not convert to the dimensionless dB.
+
 [[equivalency-conversions]]
 
 ==== Equivalency conversions
