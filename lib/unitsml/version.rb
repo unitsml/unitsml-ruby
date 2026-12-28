@@ -1,5 +1,5 @@
 # frozen_string_literal: true
 
 module Unitsml
-  VERSION = "0.6.28"
+  VERSION = "0.6.29"
 end
