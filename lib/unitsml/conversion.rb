@@ -461,6 +461,15 @@ module Unitsml
         return dims
       end
 
+      if (log = record.logarithmic_conversion)
+        return [] unless log.reference_unit
+
+        target = Unitsml::Unitsdb.units.find_by_id(log.reference_unit.id)
+        return nil if target.nil?
+
+        return unit_dimensions(target, power, visited)
+      end
+
       chains = record.si_derived_bases
       chains = record.root_units if chains.nil? || chains.empty?
       return nil if chains.nil? || chains.empty?

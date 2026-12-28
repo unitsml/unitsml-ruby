@@ -148,6 +148,9 @@ module Unitsml
           return equivalent_value(target_formula, definitions, equivalence)
         end
 
+        converted = logarithmic_conversion(target_formula, definitions)
+        return converted if converted
+
         plain_conversion(target_formula, definitions)
       end
     end
@@ -189,6 +192,40 @@ module Unitsml
         scale: scale == :difference ? :difference : nil,
         kind: kind,
       )
+    end
+
+    # Conversion when either side is a logarithmic level unit (unitsdb
+    # logarithmic_conversion): the level and the linear side meet in the
+    # canonical SI value. nil when neither side is a level unit.
+    def logarithmic_conversion(target_formula, definitions)
+      source = Logarithmic.level_unit(formula)
+      target = Logarithmic.level_unit(target_formula)
+      return if source.nil? && target.nil?
+
+      gate_dimension!(Quantity.new(value: 0,
+                                   unit_expression: target_formula.norm_text))
+      converted = logarithmic_result(source, target, target_formula,
+                                     definitions)
+      Quantity.new(value: converted, unit_expression: target_formula.norm_text)
+    end
+
+    # The canonical SI value of the source: the level's linear value, or
+    # the plain canonical value.
+    def logarithmic_si(source, definitions)
+      return Logarithmic.si_from_level(source, value) if source
+
+      src = Conversion.to_canonical(formula, definitions: definitions)
+      (Rational(value) * src.factor) + src.offset
+    end
+
+    # The linear target's value from the canonical SI value, or the level
+    # of a logarithmic target.
+    def logarithmic_result(source, target, target_formula, definitions)
+      si_value = logarithmic_si(source, definitions)
+      return Logarithmic.level_from_si(target, si_value) if target
+
+      dst = Conversion.to_canonical(target_formula, definitions: definitions)
+      (si_value - dst.offset) / dst.factor
     end
 
     # Cross-dimension conversion through a named relation (Equivalency):
