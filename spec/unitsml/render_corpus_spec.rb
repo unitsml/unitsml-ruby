@@ -17,6 +17,7 @@ require "canon/rspec_matchers"
 # generation 1 stays the fallback.
 RSpec.describe "unitsml-testsuite render corpus" do
   corpus_dir = ENV.fetch("CORPUS_DIR", nil)
+  corpus_v9 = corpus_dir && File.join(corpus_dir, "v9", "expected-renders.json")
   corpus_v8 = corpus_dir && File.join(corpus_dir, "v8", "expected-renders.json")
   corpus_v7 = corpus_dir && File.join(corpus_dir, "v7", "expected-renders.json")
   corpus_v6 = corpus_dir && File.join(corpus_dir, "v6", "expected-renders.json")
@@ -25,7 +26,7 @@ RSpec.describe "unitsml-testsuite render corpus" do
   corpus_v3 = corpus_dir && File.join(corpus_dir, "v3", "expected-renders.json")
   corpus_v2 = corpus_dir && File.join(corpus_dir, "v2", "expected-renders.json")
   corpus_v1 = corpus_dir && File.join(corpus_dir, "expected-renders.json")
-  corpus_file = [corpus_v8, corpus_v7, corpus_v6, corpus_v5, corpus_v4, corpus_v3, corpus_v2, corpus_v1].compact.find { |path| File.exist?(path) }
+  corpus_file = [corpus_v9, corpus_v8, corpus_v7, corpus_v6, corpus_v5, corpus_v4, corpus_v3, corpus_v2, corpus_v1].compact.find { |path| File.exist?(path) }
 
   before(:all) do
     unless corpus_file
