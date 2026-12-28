@@ -28,6 +28,7 @@ module Unitsml
     autoload :ShareableContextError,
              "unitsml/errors/shareable_context_error"
     autoload :UnknownUnitError, "unitsml/errors/unknown_unit_error"
+    autoload :UcumError, "unitsml/errors/ucum_error"
     autoload :UnsafeXmlAdapterError,
              "unitsml/errors/unsafe_xml_adapter_error"
   end
