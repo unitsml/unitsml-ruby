@@ -9,11 +9,13 @@ module CycleGuardFixtures
   Root = Struct.new(:power, :prefix_reference, :unit_reference)
   Sym = Struct.new(:id)
   Record = Struct.new(:identifiers, :symbols, :canonical_conversion,
-                      :si_derived_bases, :root_units, :unit_system_reference)
+                      :si_derived_bases, :root_units, :unit_system_reference,
+                      :logarithmic_conversion)
 
   def self.record(id, roots)
     Record.new([Ident.new("nist", id)], [Sym.new("sym-#{id}")], nil, nil,
-               roots.map { |target| Root.new(1, nil, Ref.new(target)) }, [])
+               roots.map { |target| Root.new(1, nil, Ref.new(target)) }, [],
+               nil)
   end
 end
 
