@@ -581,7 +581,7 @@ RSpec.describe Unitsml::Parser do
     let(:exp) { "unitsml(A*C^3)" }
     let(:expected_value) do
       <<~XML
-        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_A.C3" dimensionURL="#D_M3I4">
+        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_A.C3" dimensionURL="#D_T3I4">
           <UnitSystem name="SI" type="SI_derived" xml:lang="en"/>
           <UnitName xml:lang="en">A*C^3</UnitName>
           <UnitSymbol type="HTML">A&#x22c5;C<sup>3</sup></UnitSymbol>
@@ -601,8 +601,8 @@ RSpec.describe Unitsml::Parser do
           </RootUnits>
         </Unit>
 
-        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="D_M3I4">
-          <Mass symbol="M" powerNumerator="3"/>
+        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="D_T3I4">
+          <Time symbol="T" powerNumerator="3"/>
           <ElectricCurrent symbol="I" powerNumerator="4"/>
         </Dimension>
       XML
@@ -617,7 +617,7 @@ RSpec.describe Unitsml::Parser do
     let(:exp) { "unitsml(A/C^-3)" }
     let(:expected_value) do
       <<~XML
-        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_A.C3" dimensionURL="#D_M3I4">
+        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_A.C3" dimensionURL="#D_T3I4">
           <UnitSystem name="SI" type="SI_derived" xml:lang="en"/>
           <UnitName xml:lang="en">A*C^3</UnitName>
           <UnitSymbol type="HTML">A&#x22c5;C<sup>3</sup></UnitSymbol>
@@ -637,8 +637,8 @@ RSpec.describe Unitsml::Parser do
           </RootUnits>
         </Unit>
 
-        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="D_M3I4">
-          <Mass symbol="M" powerNumerator="3"/>
+        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="D_T3I4">
+          <Time symbol="T" powerNumerator="3"/>
           <ElectricCurrent symbol="I" powerNumerator="4"/>
         </Dimension>
       XML
@@ -1110,7 +1110,7 @@ RSpec.describe Unitsml::Parser do
     let(:exp) { "unitsml(mOhm)" }
     let(:expected_value) do
       <<~XML
-        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_mOhm" dimensionURL="#D_L2MT4I2">
+        <Unit xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="U_mOhm" dimensionURL="#NISTd20">
           <UnitSystem name="SI" type="SI_derived" xml:lang="en"/>
           <UnitName xml:lang="en">mOhm</UnitName>
           <UnitSymbol type="HTML">m&#8486;</UnitSymbol>
@@ -1132,11 +1132,11 @@ RSpec.describe Unitsml::Parser do
           <PrefixSymbol type="HTML">m</PrefixSymbol>
         </Prefix>
 
-        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="D_L2MT4I2">
+        <Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" xml:id="NISTd20">
           <Length symbol="L" powerNumerator="2"/>
           <Mass symbol="M" powerNumerator="1"/>
-          <Time symbol="T" powerNumerator="4"/>
-          <ElectricCurrent symbol="I" powerNumerator="2"/>
+          <Time symbol="T" powerNumerator="-3"/>
+          <ElectricCurrent symbol="I" powerNumerator="-2"/>
         </Dimension>
       XML
     end

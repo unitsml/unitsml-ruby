@@ -99,7 +99,7 @@ RSpec.describe Unitsml::Conversion do
     end
 
     it "rejects units without a canonical path" do
-      quantity = Unitsml::Quantity.new(value: 1, unit_expression: "kn")
+      quantity = Unitsml::Quantity.new(value: 1, unit_expression: "pH")
 
       expect { quantity.convert_to("m/s") }
         .to raise_error(Unitsml::Errors::ConversionError)

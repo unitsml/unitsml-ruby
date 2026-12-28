@@ -34,6 +34,7 @@ module Unitsml
   autoload :RactorWarmup, "unitsml/ractor_warmup"
   autoload :RactorXml, "unitsml/ractor_xml"
   autoload :Sqrt, "unitsml/sqrt"
+  autoload :Ucum, "unitsml/ucum"
   autoload :Unit, "unitsml/unit"
   autoload :Unitsdb, "unitsml/unitsdb"
   autoload :Utility, "unitsml/utility"
@@ -72,6 +73,17 @@ module Unitsml
 
   def parse(string, context: nil)
     Context.with(context) { Parser.new(string).parse }
+  end
+
+  # The UCUM code of a parsed formula (unitsml/unitsdb#190), e.g.
+  # "kg.m.s-2" for kg*m/s^2.
+  def to_ucum(formula, context: nil)
+    Context.with(context) { Ucum.to_ucum(formula) }
+  end
+
+  # A parsed formula for a UCUM code, e.g. km/h → the km/h formula.
+  def from_ucum(code, context: nil)
+    Context.with(context) { Ucum.from_ucum(code) }
   end
 
   def compose(units: nil, dimensions: nil,

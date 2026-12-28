@@ -706,6 +706,40 @@ named equivalence relates: a pair it does not relate, a dimension it cannot
 classify, a difference quantity and an unknown equivalence name all raise
 `Unitsml::Errors::ConversionError`.
 
+==== UCUM codes
+
+`Unitsml.to_ucum` composes the UCUM code of a parsed formula and
+`Unitsml.from_ucum` reads a UCUM code back into a formula, through the
+`ucum` identifiers on the UnitsDB units and prefixes (the informative
+`ucum:…:code:<CODE>` reference stands in until a record carries the
+identifier). UCUM is the code system clinical data (HL7 FHIR, LOINC)
+exchanges units in.
+
+A formula is a product of unit powers, which is what UCUM writes with `.`
+and a signed exponent; a `/` reads as the opposite exponent and composes
+back as the canonical product. The unit's own UCUM code is written behind
+its UnitsML symbol: `degC` is `Cel`, `degK` is `K`. A root, a fractional
+power, a dimension and a unit without a UCUM code have no UCUM spelling and
+raise `Unitsml::Errors::UcumError`; so does a code with an unknown unit, a
+numeric factor (`10*3`), an unterminated bracketed atom or nothing at all.
+
+[source,ruby]
+----
+Unitsml.to_ucum(Unitsml.parse("kg*m/s^2"))   # => "kg.m.s-2"
+Unitsml.to_ucum(Unitsml.parse("km/h"))       # => "km.h-1"
+Unitsml.to_ucum(Unitsml.parse("degC"))       # => "Cel"
+
+formula = Unitsml.from_ucum("kg.m.s-2")
+formula.norm_text                            # => "kg*m*s^-2"
+Unitsml.from_ucum("Cel").norm_text           # => "degC"
+Unitsml.from_ucum("[degF]2").norm_text       # => "degF^2"
+----
+
+Both take `context:` like `Unitsml.parse`. The shared
+https://github.com/unitsml/unitsml-testsuite[unitsml-testsuite] UCUM corpus
+(`corpora/ucum`) is replayed by this gem and by unitsml-ts, so the two
+runtimes compose and read the same codes.
+
 
 === Format representation
 
