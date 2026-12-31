@@ -6,8 +6,9 @@ module Unitsml
     # Brochure (9th ed., 5.2) makes the prefix part of the unit symbol it
     # precedes, forbids compound prefixes, never isolates a prefix, and
     # attaches prefixes to the gram-based mass unit, never to a prefixed
-    # symbol (microkilogram is spelled "ug", never "ukg"). A prefix also
-    # attaches only to an upright unit symbol, not to an italic symbol.
+    # symbol (microkilogram is spelled "ug", never "ukg"). A prefix
+    # combination that spells a forbidden abbreviation ("cc" for cubic
+    # centimetre, 5.2) is refused too.
     class PrefixAttachmentError < Unitsml::Errors::BaseError
       attr_reader :prefix, :unit, :reason
 
@@ -26,11 +27,11 @@ module Unitsml
           "[unitsml] Cannot attach prefix #{describe(prefix)} to the unit " \
             "#{describe(unit)}: a prefix is never used in isolation and " \
             "never attaches to the symbol 1 (SI Brochure 5.2, 5.4.7)."
-        when :non_upright
+        when :abbreviation
           "[unitsml] Cannot attach prefix #{describe(prefix)} to the unit " \
-            "#{describe(unit)}: its symbol is set in italic, not as an " \
-            "upright unit symbol, and a prefix attaches only to unit " \
-            "symbols (SI Brochure 5.2)."
+            "#{describe(unit)}: #{describe("#{prefix}#{unit}")} is a " \
+            "forbidden unit abbreviation (SI Brochure 5.2), not a unit " \
+            "symbol."
         else
           "[unitsml] Cannot attach prefix #{describe(prefix)} to the unit " \
             "#{describe(unit)}: #{describe(unit)} is itself a prefixed " \

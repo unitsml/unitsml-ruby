@@ -217,7 +217,7 @@ module Unitsml
       return if unit_name.nil? || unit_name.empty? || unit_name == Utility::UNKNOWN
 
       raise unity_prefix_error(name) if unit_name == "1"
-      raise italic_prefix_error(name) if italic_unit_symbol?
+      raise abbreviation_prefix_error(name) if forbidden_abbreviation?(name)
 
       return unless Unitsdb.units.find_by_name(unit_name)&.prefixed
 
@@ -239,22 +239,23 @@ module Unitsml
                                         reason: :unity)
     end
 
-    def italic_prefix_error(name)
-      Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
-                                        reason: :non_upright)
+    # SI Brochure 5.2: "It is not permissible to use abbreviations for unit
+    # symbols or unit names, such as sec (for either s or second), sq. mm
+    # (for either mm2 or square millimetre), cc (for either cm3 or cubic
+    # centimetre), or mps (for either m/s or metre per second)." The token
+    # tables refuse all but "cc", which the prefix c on the symbol c (the
+    # natural unit of velocity) would spell: a prefix combination that
+    # spells one of the listed abbreviations is refused. Other legal
+    # symbol compositions (the pinned legacy kstatampere, r-e) stay valid.
+    FORBIDDEN_ABBREVIATIONS = %w[sec sq cc mps].freeze
+
+    def forbidden_abbreviation?(prefix_name)
+      FORBIDDEN_ABBREVIATIONS.include?("#{prefix_name}#{unit_name}")
     end
 
-    # Unit symbols are set upright (SI Brochure 5.2); the italic symbols are
-    # the natural/atomic unit constants (c, e, ...), which are not unit
-    # symbols a prefix may attach to. Prefixing "c" would also spell the
-    # forbidden abbreviation "cc" (cubic centimetre), which must never parse
-    # as centi-c.
-    def italic_unit_symbol?
-      symbol = unit_symbols
-      return false unless symbol
-
-      symbol.mathml.to_s.match?(/mathvariant=["']italic["']/) ||
-        symbol.latex.to_s.include?("mathit")
+    def abbreviation_prefix_error(name)
+      Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
+                                        reason: :abbreviation)
     end
 
     def display_exp

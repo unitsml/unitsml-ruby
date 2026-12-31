@@ -43,10 +43,15 @@ RSpec.describe "SI Brochure unit-symbol typography" do
         .to raise_error(Unitsml::Errors::ParseError)
     end
 
-    it "refuses cc because a prefix cannot attach to an italic symbol" do
+    it "refuses cc: the prefix c on the symbol c spells a forbidden abbreviation" do
       expect { Unitsml::Unit.new("c", prefix: "c") }
         .to raise_error(Unitsml::Errors::PrefixAttachmentError,
-                        /set in italic/)
+                        /forbidden unit abbreviation/)
+    end
+
+    it "keeps the pinned legacy symbol composition valid" do
+      expect(Unitsml.parse("kstatfarad").to_asciimath).to eq("kstatfarad")
+      expect(Unitsml.parse("kstatampere").to_asciimath).to eq("kstatampere")
     end
 
     it "keeps the italic natural unit itself a valid unit token" do
