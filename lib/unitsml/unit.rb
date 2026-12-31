@@ -23,6 +23,7 @@ module Unitsml
       within_own_context do
         @prefix = coerce_prefix(prefix)
         @unit_name = resolve_ref(unit_name)
+        validate_prefix_attachment!
         self.power_numerator = power_numerator
       end
     end
@@ -200,6 +201,61 @@ module Unitsml
       return prefix if Unitsdb.prefixes.find_by_symbol_name(name)
 
       raise Errors::UnknownPrefixError.new(value: prefix)
+    end
+
+    # The SI Brochure's prefix rules (5.2, 5.4.7): a prefix is part of the
+    # unit symbol it precedes, compound prefixes are never used, and a prefix
+    # never attaches to the symbol 1. A symbol that is itself a prefixed
+    # symbol (kg, dB, mbar, ...) therefore takes no further prefix — a prefix
+    # attaches to the base unit symbol (gram, bel), never to a prefixed one
+    # (microkilogram is spelled ug, never ukg). The parser's token tables
+    # already enforce this; direct construction (Unit.new, Unitsml.compose,
+    # the fluent chain) reaches here and is refused the same way.
+    def validate_prefix_attachment!
+      name = attached_prefix_name
+      return if name.nil?
+      return if unit_name.nil? || unit_name.empty? || unit_name == Utility::UNKNOWN
+
+      raise unity_prefix_error(name) if unit_name == "1"
+      raise abbreviation_prefix_error(name) if forbidden_abbreviation?(name)
+
+      return unless Unitsdb.units.find_by_name(unit_name)&.prefixed
+
+      raise Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
+                                              reason: :compound)
+    end
+
+    # The prefix's symbol name, or nil when the unit carries no prefix (the
+    # UNKNOWN sentinel from internal decomposition means "no prefix" too).
+    def attached_prefix_name
+      name = Compose.safe_string(prefix&.prefix_name)
+      return if name.nil? || name.empty? || name == Utility::UNKNOWN
+
+      name
+    end
+
+    def unity_prefix_error(name)
+      Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
+                                        reason: :unity)
+    end
+
+    # SI Brochure 5.2: "It is not permissible to use abbreviations for unit
+    # symbols or unit names, such as sec (for either s or second), sq. mm
+    # (for either mm2 or square millimetre), cc (for either cm3 or cubic
+    # centimetre), or mps (for either m/s or metre per second)." The token
+    # tables refuse all but "cc", which the prefix c on the symbol c (the
+    # natural unit of velocity) would spell: a prefix combination that
+    # spells one of the listed abbreviations is refused. Other legal
+    # symbol compositions (the pinned legacy kstatampere, r-e) stay valid.
+    FORBIDDEN_ABBREVIATIONS = %w[sec sq cc mps].freeze
+
+    def forbidden_abbreviation?(prefix_name)
+      FORBIDDEN_ABBREVIATIONS.include?("#{prefix_name}#{unit_name}")
+    end
+
+    def abbreviation_prefix_error(name)
+      Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
+                                        reason: :abbreviation)
     end
 
     def display_exp

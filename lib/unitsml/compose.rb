@@ -39,12 +39,34 @@ module Unitsml
     end
 
     # A quantity value is the numerical value a rendered unit attaches to
-    # (the value: input option): nil, a String, or a Numeric. Reject
-    # anything else where it enters, so a bad value fails as Errors::*.
+    # (the value: input option): nil, a String, a Numeric, a QuantityValue or
+    # the scientific-notation Hash it coerces from. Reject anything else
+    # where it enters, so a bad value fails as Errors::*.
     def validate_value!(value)
       return if type_any?([NilClass, String, Numeric], value)
+      return QuantityValue.validate!(value) if type_any?([Hash, QuantityValue], value)
 
       raise Errors::InvalidUnitEntryError.new(value: value, field: :value)
+    end
+
+    # The sign that multiplies values of quantities: only the multiplication
+    # sign × (rhoella's number_mult_sign: "×") — never the half-high dot
+    # (SI Brochure 5.4.6).
+    def validate_number_mult_sign!(sign)
+      return if type?(NilClass, sign)
+      return if type?(String, sign) && sign == QuantityValue::MULTIPLICATION_SIGN
+
+      raise Errors::InvalidNumberMultSignError.new(value: sign)
+    end
+
+    # A quantity symbol (the letter a quantity is denoted by, rendered in the
+    # quantity-calculus forms): nil or a non-empty String/Symbol.
+    def validate_quantity_symbol!(symbol)
+      return if type?(NilClass, symbol)
+      return if type_any?([String, Symbol], symbol) && !symbol.to_s.strip.empty?
+
+      raise Errors::InvalidUnitEntryError.new(value: symbol,
+                                              field: :quantity_symbol)
     end
 
     # An explicit extender: an Extender object (reduced to its symbol), or a

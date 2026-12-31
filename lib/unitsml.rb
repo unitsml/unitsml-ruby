@@ -41,6 +41,7 @@ module Unitsml
   autoload :VERSION, "unitsml/version"
   autoload :Quantity, "unitsml/quantity"
   autoload :QuantityKind, "unitsml/quantity_kind"
+  autoload :QuantityValue, "unitsml/quantity_value"
   autoload :Conversion, "unitsml/conversion"
   autoload :Xml, "unitsml/xml"
 

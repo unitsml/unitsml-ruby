@@ -56,28 +56,28 @@ module Unitsml
     def to_latex(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options)
+        flat_render(:to_latex, " ", options)
       end
     end
 
     def to_asciimath(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
+        flat_render(:to_asciimath, " ", solidus_safe_options(options, "*"))
       end
     end
 
     def to_html(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options)
+        flat_render(:to_html, "&#xa0;", options)
       end
     end
 
     def to_unicode(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
+        flat_render(:to_unicode, " ", solidus_safe_options(options, "·"))
       end
     end
 
@@ -134,6 +134,31 @@ module Unitsml
         node.each { |term| guard_renderable!(term) }
       elsif renderable_container?(node)
         guard_container!(node.value)
+      end
+    end
+
+    # SI Brochure (9th ed.) 5.2 and 5.4.6: "A solidus must not be used more
+    # than once in a given expression without brackets to remove ambiguities."
+    # The flat writers that spell division with a solidus (AsciiMath, Unicode)
+    # render the expression as a product of signed exponents instead when the
+    # tree uses more than one division extender: m/s/kg becomes m*s^-1*kg
+    # (AsciiMath) / m·s^-1·kg (Unicode) rather than a second solidus. A
+    # caller-supplied multiplier is left alone.
+    def solidus_safe_options(options, product_glyph)
+      return options unless division_extender_count(value) > 1
+      return options if options[:multiplier] || explicit_value&.dig(:multiplier)
+
+      options.merge(multiplier: product_glyph)
+    end
+
+    # Division extenders in one ungrouped expression. A Fenced group is
+    # bracketed, so solidi inside it do not count against the expression.
+    def division_extender_count(node = value)
+      case node
+      when Array then node.sum { |term| division_extender_count(term) }
+      when Extender then %w[/ //].include?(node.symbol) ? 1 : 0
+      when Formula then division_extender_count(node.value)
+      else 0
       end
     end
 
@@ -294,13 +319,21 @@ module Unitsml
       Compose.validate_multiplier!(options[:multiplier])
       quantity_value = options[:value] || explicit_value&.dig(:value)
       Compose.validate_value!(quantity_value)
+      number_mult_sign = options[:number_mult_sign] ||
+        explicit_value&.dig(:number_mult_sign)
+      Compose.validate_number_mult_sign!(number_mult_sign)
+      quantity_symbol = options[:quantity_symbol] ||
+        explicit_value&.dig(:quantity_symbol)
+      Compose.validate_quantity_symbol!(quantity_symbol)
       return options unless root
 
       multiplier = options[:multiplier] || explicit_value&.dig(:multiplier)
       explicit_parenthesis = options.key?(:explicit_parenthesis) ? options[:explicit_parenthesis] : true
       options.merge(multiplier: multiplier,
                     explicit_parenthesis: explicit_parenthesis,
-                    value: quantity_value).compact
+                    value: quantity_value,
+                    number_mult_sign: number_mult_sign,
+                    quantity_symbol: quantity_symbol).compact
     end
 
     # The quantity's numerical value for this render (the value: input
@@ -324,16 +357,58 @@ module Unitsml
     end
 
     # Every term's MathML element list, with the quantity value leading per
-    # the spacing law.
+    # the spacing law and, for the quantity-calculus forms, the quantity
+    # symbol heading or equating the quantity.
     def mathml_instances(options)
       instances = value.map { |obj| obj.to_mathml(options) }
-      instances[0] = quantity_mathml_prefix(instances[0], options) unless instances.empty?
+      return instances if instances.empty?
+
+      instances[0] = quantity_mathml_prefix(instances[0], options)
+      leading, trailing = mathml_quantity_calculus(options)
+      if leading.any?
+        first = instances[0].is_a?(Array) ? instances[0] : [instances[0]]
+        instances[0] = leading + first
+      end
+      instances << trailing if trailing.any?
       instances
     end
 
+    # SI Brochure (9th ed.) 5.4.1 — quantity calculus: Q = {Q}[Q] when a
+    # value is given, the ratio heading Q/unit when it is not (a compound
+    # unit is bracketed: v^2/(m/s^2)). The quantity symbol is an mi (italic
+    # by default); the unit stays upright.
+    def mathml_quantity_calculus(options)
+      return [[], []] unless root
+
+      symbol = quantity_symbol(options)
+      return [[], []] if symbol.nil?
+
+      symbol_element = { method_name: :mi,
+                         value: mml_v4_new(:mi, value: symbol) }
+      if quantity_value(options)
+        return [[symbol_element, mo_element("=")], []]
+      end
+
+      leading = [symbol_element, mo_element("/")]
+      return [leading, []] unless compound_unit?
+
+      [leading + [mo_element("(")], [mo_element(")")]]
+    end
+
+    def mo_element(text)
+      { method_name: :mo, value: mml_v4_new(:mo, value: text) }
+    end
+
     def quantity_value(options)
-      value = options[:value] || explicit_value&.dig(:value)
-      value&.to_s
+      QuantityValue.coerce(options[:value] || explicit_value&.dig(:value))
+    end
+
+    # The quantity's symbol (e.g. "p", "v", "λ") for the quantity-calculus
+    # forms, or nil when the unit renders alone.
+    def quantity_symbol(options)
+      symbol = options[:quantity_symbol] ||
+        explicit_value&.dig(:quantity_symbol)
+      symbol&.to_s
     end
 
     # Every unit the formula renders, through nested groups and composed
@@ -357,25 +432,64 @@ module Unitsml
       !units.empty? && units.all? { |unit| PLANE_ANGLE_UNIT_IDS.include?(unit.unit_name) }
     end
 
-    # Flat-text writers: the value, then the law's separator, then the unit
-    # string.
-    def with_quantity_prefix(rendered, separator, options)
-      quantity = quantity_value(options)
-      return rendered if quantity.nil?
+    # Flat-text writers: the unit string, with the quantity value leading per
+    # the spacing law, or the quantity-calculus form (Q = {Q}[Q] with a
+    # value, Q/unit without one). Only the root formula renders the value
+    # and the quantity symbol.
+    def flat_render(writer, separator, options)
+      unit = value.map { |obj| obj.public_send(writer, update_options(options)) }.join
+      return unit unless root
 
-      separator = "" if plane_angle_only?
-      "#{quantity}#{separator}#{rendered}"
+      symbol = quantity_symbol(options)
+      return with_quantity_prefix(unit, separator, options, writer) if symbol.nil?
+      return quantity_equation(symbol, unit, separator, options, writer) if quantity_value(options)
+
+      quantity_heading(symbol, unit, writer)
     end
 
-    # MathML writers: the value as <mn>, then a thickmathspace gap to the
+    # Q = {Q}[Q]: the quantity symbol, an equals sign, then the value and
+    # the unit per the spacing law.
+    def quantity_equation(symbol, unit, separator, options, writer)
+      "#{symbol_text(symbol, writer)} = " \
+        "#{with_quantity_prefix(unit, separator, options, writer)}"
+    end
+
+    # Q/unit for a table heading or graph axis: the entries are plain
+    # numbers. A compound unit in the denominator takes brackets (SI
+    # Brochure 5.4.1 writes v^2/(m/s^2)).
+    def quantity_heading(symbol, unit, writer)
+      denominator = compound_unit? ? "(#{unit})" : unit
+      "#{symbol_text(symbol, writer)}/#{denominator}"
+    end
+
+    def symbol_text(symbol, writer)
+      writer == :to_html ? "<i>#{symbol}</i>" : symbol
+    end
+
+    def compound_unit?
+      value.size > 1 || value.any? do |term|
+        term.is_a?(Formula) || term.is_a?(Fenced) || term.is_a?(Sqrt)
+      end
+    end
+
+    # Flat-text writers: the value, then the law's separator, then the unit
+    # string. Only the root formula renders the quantity's value.
+    def with_quantity_prefix(rendered, separator, options, writer = :to_unicode)
+      quantity = quantity_value(options)
+      return rendered if quantity.nil? || !root
+
+      separator = "" if plane_angle_only?
+      "#{quantity.public_send(writer)}#{separator}#{rendered}"
+    end
+
+    # MathML writers: the value's elements, then a thickmathspace gap to the
     # unit (none for the plane-angle units). Returns the process_value
-    # element list: the value's element, the gap, then the unit's own.
+    # element list: the value's elements, the gap, then the unit's own.
     def quantity_mathml_prefix(rendered, options)
       quantity = quantity_value(options)
-      return rendered if quantity.nil?
+      return rendered if quantity.nil? || !root
 
-      elements = [{ method_name: :mn,
-                    value: mml_v4_from_xml(:mn, "<mn>#{quantity}</mn>") }]
+      elements = quantity.mathml_elements
       unless plane_angle_only?
         elements << { method_name: :mspace,
                       value: mml_v4_from_xml(:mspace, '<mspace width="thickmathspace"/>') }

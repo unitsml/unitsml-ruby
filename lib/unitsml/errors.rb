@@ -6,6 +6,8 @@ module Unitsml
     autoload :ConversionError, "unitsml/errors/quantity_errors"
     autoload :EmptyCompositionError, "unitsml/errors/empty_composition_error"
     autoload :InvalidModelError, "unitsml/errors/invalid_model_error"
+    autoload :InvalidNumberMultSignError,
+             "unitsml/errors/invalid_number_mult_sign_error"
     autoload :InexactPowerError, "unitsml/errors/quantity_errors"
     autoload :InvalidPowerError, "unitsml/errors/invalid_power_error"
     autoload :InvalidUnitEntryError, "unitsml/errors/invalid_unit_entry_error"
@@ -15,6 +17,8 @@ module Unitsml
     autoload :PlurimathLoadError, "unitsml/errors/plurimath_load_error"
     autoload :PargLoadError, "unitsml/errors/parg_load_error"
     autoload :ParseError, "unitsml/errors/parse_error"
+    autoload :PrefixAttachmentError,
+             "unitsml/errors/prefix_attachment_error"
     autoload :QuantityOperationError, "unitsml/errors/quantity_errors"
     autoload :DimensionMismatchError, "unitsml/errors/quantity_errors"
     autoload :ScaleOperationError, "unitsml/errors/quantity_errors"
