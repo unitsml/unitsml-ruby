@@ -56,7 +56,7 @@ module Unitsml
     def to_latex(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options)
+        with_quantity_prefix(value.map { |obj| obj.to_latex(update_options(options)) }.join, " ", options, :to_latex)
       end
     end
 
@@ -64,14 +64,14 @@ module Unitsml
       within_own_context do
         guard_renderable!
         options = solidus_safe_options(options, "*")
-        with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
+        with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options, :to_asciimath)
       end
     end
 
     def to_html(options = {})
       within_own_context do
         guard_renderable!
-        with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options)
+        with_quantity_prefix(value.map { |obj| obj.to_html(update_options(options)) }.join, "&#xa0;", options, :to_html)
       end
     end
 
@@ -79,7 +79,7 @@ module Unitsml
       within_own_context do
         guard_renderable!
         options = solidus_safe_options(options, "·")
-        with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
+        with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options, :to_unicode)
       end
     end
 
@@ -321,13 +321,17 @@ module Unitsml
       Compose.validate_multiplier!(options[:multiplier])
       quantity_value = options[:value] || explicit_value&.dig(:value)
       Compose.validate_value!(quantity_value)
+      number_mult_sign = options[:number_mult_sign] ||
+        explicit_value&.dig(:number_mult_sign)
+      Compose.validate_number_mult_sign!(number_mult_sign)
       return options unless root
 
       multiplier = options[:multiplier] || explicit_value&.dig(:multiplier)
       explicit_parenthesis = options.key?(:explicit_parenthesis) ? options[:explicit_parenthesis] : true
       options.merge(multiplier: multiplier,
                     explicit_parenthesis: explicit_parenthesis,
-                    value: quantity_value).compact
+                    value: quantity_value,
+                    number_mult_sign: number_mult_sign).compact
     end
 
     # The quantity's numerical value for this render (the value: input
@@ -359,8 +363,7 @@ module Unitsml
     end
 
     def quantity_value(options)
-      value = options[:value] || explicit_value&.dig(:value)
-      value&.to_s
+      QuantityValue.coerce(options[:value] || explicit_value&.dig(:value))
     end
 
     # Every unit the formula renders, through nested groups and composed
@@ -385,24 +388,23 @@ module Unitsml
     end
 
     # Flat-text writers: the value, then the law's separator, then the unit
-    # string.
-    def with_quantity_prefix(rendered, separator, options)
+    # string. Only the root formula renders the quantity's value.
+    def with_quantity_prefix(rendered, separator, options, writer = :to_unicode)
       quantity = quantity_value(options)
-      return rendered if quantity.nil?
+      return rendered if quantity.nil? || !root
 
       separator = "" if plane_angle_only?
-      "#{quantity}#{separator}#{rendered}"
+      "#{quantity.public_send(writer)}#{separator}#{rendered}"
     end
 
-    # MathML writers: the value as <mn>, then a thickmathspace gap to the
+    # MathML writers: the value's elements, then a thickmathspace gap to the
     # unit (none for the plane-angle units). Returns the process_value
-    # element list: the value's element, the gap, then the unit's own.
+    # element list: the value's elements, the gap, then the unit's own.
     def quantity_mathml_prefix(rendered, options)
       quantity = quantity_value(options)
-      return rendered if quantity.nil?
+      return rendered if quantity.nil? || !root
 
-      elements = [{ method_name: :mn,
-                    value: mml_v4_from_xml(:mn, "<mn>#{quantity}</mn>") }]
+      elements = quantity.mathml_elements
       unless plane_angle_only?
         elements << { method_name: :mspace,
                       value: mml_v4_from_xml(:mspace, '<mspace width="thickmathspace"/>') }
