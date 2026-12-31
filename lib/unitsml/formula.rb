@@ -63,6 +63,7 @@ module Unitsml
     def to_asciimath(options = {})
       within_own_context do
         guard_renderable!
+        options = solidus_safe_options(options, "*")
         with_quantity_prefix(value.map { |obj| obj.to_asciimath(update_options(options)) }.join, " ", options)
       end
     end
@@ -77,6 +78,7 @@ module Unitsml
     def to_unicode(options = {})
       within_own_context do
         guard_renderable!
+        options = solidus_safe_options(options, "·")
         with_quantity_prefix(value.map { |obj| obj.to_unicode(update_options(options)) }.join, " ", options)
       end
     end
@@ -134,6 +136,31 @@ module Unitsml
         node.each { |term| guard_renderable!(term) }
       elsif renderable_container?(node)
         guard_container!(node.value)
+      end
+    end
+
+    # SI Brochure (9th ed.) 5.2 and 5.4.6: "A solidus must not be used more
+    # than once in a given expression without brackets to remove ambiguities."
+    # The flat writers that spell division with a solidus (AsciiMath, Unicode)
+    # render the expression as a product of signed exponents instead when the
+    # tree uses more than one division extender: m/s/kg becomes m*s^-1*kg
+    # (AsciiMath) / m·s^-1·kg (Unicode) rather than a second solidus. A
+    # caller-supplied multiplier is left alone.
+    def solidus_safe_options(options, product_glyph)
+      return options unless division_extender_count(value) > 1
+      return options if options[:multiplier] || explicit_value&.dig(:multiplier)
+
+      options.merge(multiplier: product_glyph)
+    end
+
+    # Division extenders in one ungrouped expression. A Fenced group is
+    # bracketed, so solidi inside it do not count against the expression.
+    def division_extender_count(node = value)
+      case node
+      when Array then node.sum { |term| division_extender_count(term) }
+      when Extender then %w[/ //].include?(node.symbol) ? 1 : 0
+      when Formula then division_extender_count(node.value)
+      else 0
       end
     end
 

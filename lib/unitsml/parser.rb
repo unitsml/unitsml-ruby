@@ -28,6 +28,10 @@ module Unitsml
       post_extras
     end
 
+    # A token the grammar accepts can still violate a unit-symbol rule the
+    # token tables cannot express (a prefix on an italic symbol spells the
+    # forbidden abbreviation "cc"): the tree mapper's Unit rejects it with a
+    # typed PrefixAttachmentError, which is a parse failure like any other.
     def parse
       tree = parse_tree
       mapped = Parg::TreeMapper.new.apply(tree)
@@ -36,6 +40,8 @@ module Unitsml
       formula.value = expand_compound_powers(formula.value)
       formula.value.first.only_instance = true if text.end_with?("-")
       formula
+    rescue Errors::PrefixAttachmentError
+      raise Errors::ParseError.new(text)
     end
 
     class << self

@@ -217,6 +217,8 @@ module Unitsml
       return if unit_name.nil? || unit_name.empty? || unit_name == Utility::UNKNOWN
 
       raise unity_prefix_error(name) if unit_name == "1"
+      raise italic_prefix_error(name) if italic_unit_symbol?
+
       return unless Unitsdb.units.find_by_name(unit_name)&.prefixed
 
       raise Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
@@ -235,6 +237,24 @@ module Unitsml
     def unity_prefix_error(name)
       Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
                                         reason: :unity)
+    end
+
+    def italic_prefix_error(name)
+      Errors::PrefixAttachmentError.new(prefix: name, unit: unit_name,
+                                        reason: :non_upright)
+    end
+
+    # Unit symbols are set upright (SI Brochure 5.2); the italic symbols are
+    # the natural/atomic unit constants (c, e, ...), which are not unit
+    # symbols a prefix may attach to. Prefixing "c" would also spell the
+    # forbidden abbreviation "cc" (cubic centimetre), which must never parse
+    # as centi-c.
+    def italic_unit_symbol?
+      symbol = unit_symbols
+      return false unless symbol
+
+      symbol.mathml.to_s.match?(/mathvariant=["']italic["']/) ||
+        symbol.latex.to_s.include?("mathit")
     end
 
     def display_exp
