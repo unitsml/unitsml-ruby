@@ -973,6 +973,36 @@ The `multiplier` argument supports following types of input:
 * `:nospace` - Represents multiplication with no space
 * Custom symbols - Like "·", "/", "*", "aA", "12", etc.
 
+=== Quantity values and quantity calculus
+
+The SI Brochure (9th edition) rules for composing a value with its unit are
+available as render options (and as `unitsml(...)` input extras):
+
+* `value:` renders a quantity's numerical value beside the unit. A space
+  separates them (`30.2 °C`), except the plane-angle units, whose symbols
+  attach directly (`30º`). A scientific-notation value -- a Hash
+  `{ mantissa:, exponent:, uncertainty: }` or the literal form
+  `1.674927471(21)e-27` -- renders as a mantissa with the concise uncertainty
+  in parentheses times a power of ten (`1.674927471(21) × 10^-27 kg`);
+  `Unitsml::QuantityValue#uncertainty_value` folds the concise digits out to
+  the standard uncertainty value (`0.000000021 × 10^-27`).
+* `number_mult_sign:` is the sign that multiplies values of quantities: only
+  `"×"` (rhoella's constraint data) is accepted; the half-high dot is
+  refused.
+* `quantity_symbol:` names the quantity's symbol for the quantity-calculus
+  forms: with a value it renders `Q = {Q}[Q]` (`t = 30.2 °C`); without one it
+  renders the ratio heading `Q/unit` (`λ/nm`, `v/(m/s^-2)` for a compound
+  unit).
+
+[[example]]
+[source, ruby]
+----
+Unitsml.parse("unitsml(degC, quantity_symbol: t, value: 30.2)").to_unicode
+> "t = 30.2 °C"
+Unitsml.parse("unitsml(kg, value: 1.674927471(21)e-27)").to_unicode
+> "1.674927471(21) × 10^-27 kg"
+----
+
 === Plurimath support
 
 This gem requires the *Plurimath* gem to provide `to_plurimath` method
