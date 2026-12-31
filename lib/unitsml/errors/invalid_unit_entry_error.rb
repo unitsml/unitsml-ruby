@@ -23,6 +23,8 @@ module Unitsml
         multiplier: "[unitsml] Invalid multiplier: %s — expected a String, " \
                     ":space, or :nospace.",
         name: "[unitsml] Invalid name: %s — expected a String or Symbol.",
+        quantity_symbol: "[unitsml] Invalid quantity_symbol: %s — expected " \
+                         "a non-empty String or Symbol.",
         unit: "[unitsml] Invalid unit: %s — expected a String, Unit or " \
               "Formula.",
         extender: "[unitsml] Invalid extender: %s — expected \"*\", \"/\" " \

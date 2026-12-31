@@ -59,6 +59,16 @@ module Unitsml
       raise Errors::InvalidNumberMultSignError.new(value: sign)
     end
 
+    # A quantity symbol (the letter a quantity is denoted by, rendered in the
+    # quantity-calculus forms): nil or a non-empty String/Symbol.
+    def validate_quantity_symbol!(symbol)
+      return if type?(NilClass, symbol)
+      return if type_any?([String, Symbol], symbol) && !symbol.to_s.strip.empty?
+
+      raise Errors::InvalidUnitEntryError.new(value: symbol,
+                                              field: :quantity_symbol)
+    end
+
     # An explicit extender: an Extender object (reduced to its symbol), or a
     # glyph the parser could have produced ("*", "/" or "//"). Custom separators
     # belong to the multiplier: render option, not the Formula.
