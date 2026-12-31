@@ -141,7 +141,7 @@ module Unitsml
             unit_name = Unitsdb.units.find_by_id(k.unit_reference.id).symbols.first.id
             exponent = (k.power&.to_i || 1) * (u.power_numerator&.to_f || 1)
             object << { prefix: prefix,
-                        unit: dimension_base_unit(unit_name, exponent, prefix) }
+                        unit: dimension_base_unit(unit_name, exponent) }
           end
         end
       end
@@ -149,8 +149,10 @@ module Unitsml
       # A throwaway unit used only to compute the dimension vector. Its exponent
       # is kept as the raw Numeric (bypassing Number coercion) so the vector
       # still stringifies to a Unitsdb-matchable value; it is never rendered.
-      def dimension_base_unit(unit_name, exponent, prefix)
-        unit = Unit.new(unit_name, prefix: prefix)
+      # It carries no prefix: a base unit reference may name a prefixed symbol
+      # (kg for the newton's mass base), which takes no prefix of its own.
+      def dimension_base_unit(unit_name, exponent)
+        unit = Unit.new(unit_name)
         unit.instance_variable_set(:@power_numerator, exponent)
         unit
       end

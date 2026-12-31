@@ -15,6 +15,8 @@ module Unitsml
     autoload :PlurimathLoadError, "unitsml/errors/plurimath_load_error"
     autoload :PargLoadError, "unitsml/errors/parg_load_error"
     autoload :ParseError, "unitsml/errors/parse_error"
+    autoload :PrefixAttachmentError,
+             "unitsml/errors/prefix_attachment_error"
     autoload :QuantityOperationError, "unitsml/errors/quantity_errors"
     autoload :DimensionMismatchError, "unitsml/errors/quantity_errors"
     autoload :ScaleOperationError, "unitsml/errors/quantity_errors"
