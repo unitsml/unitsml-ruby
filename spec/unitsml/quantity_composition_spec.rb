@@ -119,7 +119,7 @@ RSpec.describe Unitsml::Quantity do
     end
 
     it "propagates the same parser error for both String keywords" do
-      %w[foo xm].each do |source|
+      %w[xyz xm].each do |source|
         error = parser_error_class(source)
         expect(error).not_to be_nil
         expect { described_class.new(value: 1, unit: source) }
@@ -469,7 +469,7 @@ RSpec.describe Unitsml::Quantity do
   # ParseError (the Parsanol error rides as #cause).
   describe "unknown text through both String keywords" do
     it "raises the parser's failure for an unknown unit or prefix" do
-      %w[foo xm].each do |source|
+      %w[xyz xm].each do |source|
         expect { described_class.new(value: 1, unit: source) }
           .to raise_error(Unitsml::Errors::ParseError)
         expect { described_class.new(value: 1, unit_expression: source) }
