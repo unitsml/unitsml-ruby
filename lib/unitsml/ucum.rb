@@ -235,29 +235,39 @@ module Unitsml
 
       def resolve_prefixed(atom, units)
         prefixes = prefix_symbols
-        prefixes.keys.select { |prefix| atom.start_with?(prefix) }
-          .sort_by! { |prefix| -prefix.length }
-          .each do |prefix|
+        prefix_codes_by_length.each do |prefix|
+          next unless atom.start_with?(prefix) && atom.length > prefix.length
+
           unit = units[atom[prefix.length..]]
           return "#{prefixes[prefix]}#{unit}" if unit
         end
         nil
       end
 
+      # The UCUM symbol maps are derived from the UnitsDB records and reused
+      # for every atom of every from_ucum call in this Context (rebuilt when
+      # the Context's UnitsDB cache is reset).
       def unit_symbols
-        Unitsdb.units.units.each_with_object({}) do |record, map|
-          code = ucum_code(record)
-          symbol = Array(record.symbols).map(&:id).first
-          map[code] = symbol if code && symbol
-        end
+        Context.current.unitsdb_cache[:ucum_unit_symbols] ||=
+          Unitsdb.units.units.each_with_object({}) do |record, map|
+            code = ucum_code(record)
+            symbol = Array(record.symbols).map(&:id).first
+            map[code] = symbol if code && symbol
+          end
       end
 
       def prefix_symbols
-        Unitsdb.prefixes.prefixes.each_with_object({}) do |record, map|
-          code = ucum_code(record)
-          symbol = Array(record.symbols).map(&:ascii).first
-          map[code] = symbol if code && symbol
-        end
+        Context.current.unitsdb_cache[:ucum_prefix_symbols] ||=
+          Unitsdb.prefixes.prefixes.each_with_object({}) do |record, map|
+            code = ucum_code(record)
+            symbol = Array(record.symbols).map(&:ascii).first
+            map[code] = symbol if code && symbol
+          end
+      end
+
+      def prefix_codes_by_length
+        Context.current.unitsdb_cache[:ucum_prefix_codes_by_length] ||=
+          prefix_symbols.keys.sort_by { |prefix| [-prefix.length, prefix] }
       end
     end
   end
