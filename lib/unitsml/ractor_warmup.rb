@@ -126,14 +126,52 @@ module Unitsml
     end
 
     # Lutaml interprets its key-value rules in a worker instead of running the
-    # compiled class state, and that interpretation pulls in two autoloads the
-    # main Ractor never reaches. Resolving them by name, when this Lutaml
-    # declares them, keeps the whole gem's autoload surface out of the warmup.
-    LUTAML_WORKER_FALLBACKS = %i[Services RuleValueExtractor].freeze
+    # compiled class state, and its XML worker fallbacks reach autoloads the
+    # main Ractor never loads. Resolving them by name, when the gem declares
+    # them, keeps the rest of the gem's autoload surface out of the warmup.
+    # Lutaml 0.12.84's XML plan lane leaves the builder, decision engine and
+    # declaration plan nodes to the worker; Moxml resolves attribute prefixes
+    # through its AttributeResolver there.
+    LUTAML_MODEL_WORKER_FALLBACKS = %i[Services RuleValueExtractor].freeze
+    LUTAML_XML_WORKER_FALLBACKS = %i[Builder Decisions DeclarationPlan].freeze
+    MOXML_WORKER_FALLBACKS = %i[AttributeResolver].freeze
 
     def warm_lutaml_worker_fallbacks!
-      LUTAML_WORKER_FALLBACKS.each do |name|
-        ::Lutaml::Model.const_get(name, false) if ::Lutaml::Model.autoload?(name)
+      if defined?(::Lutaml::Model)
+        warm_autoloaded_constants!(
+          ::Lutaml::Model, LUTAML_MODEL_WORKER_FALLBACKS
+        )
+      end
+      if defined?(::Lutaml::Xml)
+        warm_autoloaded_constants!(::Lutaml::Xml, LUTAML_XML_WORKER_FALLBACKS)
+      end
+      if defined?(::Moxml)
+        warm_autoloaded_constants!(::Moxml, MOXML_WORKER_FALLBACKS)
+      end
+      nil
+    end
+
+    # Loads each named constant and resolves the autoloads it declares,
+    # without walking unrelated constants of the gem's namespace.
+    def warm_autoloaded_constants!(namespace, names)
+      names.each do |name|
+        next unless namespace.const_defined?(name, false)
+
+        value = namespace.const_get(name, false)
+        warm_nested_autoloads!(value) if value.is_a?(Module)
+      end
+      nil
+    end
+
+    def warm_nested_autoloads!(namespace, seen = {})
+      return if seen[namespace]
+
+      seen[namespace] = true
+      namespace.constants(false).each do |name|
+        next unless namespace.autoload?(name)
+
+        value = namespace.const_get(name, false)
+        warm_nested_autoloads!(value, seen) if value.is_a?(Module)
       end
       nil
     end
