@@ -1086,51 +1086,59 @@ $ bundle exec ruby scripts/benchmark_unitsml.rb [rounds]
 ----
 
 The `benchmarks` workflow runs it nightly and on dispatch (informational,
-never a gate). One run on a GitHub-hosted `ubuntu-latest` runner (AMD EPYC
-9V74, 4 cores) with unitsml 0.6.28, unitsdb data 2.2.8, lutaml 0.12.53 and
-Ruby 4.1.0:
+never a gate). One run on a GitHub-hosted `ubuntu-latest` runner (Intel
+Xeon 6975P-C, 4 cores) with unitsml 0.6.34, unitsdb data 2.2.14, lutaml
+0.12.85 and Ruby 4.1.0:
 
 [cols="2,1,1,1,1",options="header"]
 |===
 | Row | ops/s | µs/op | objects/op | RSS
 
 | parse
-| 6520
-| 153
+| 6743
+| 148.3
 | 150
-| 94 MB
+| 131.9 MB
 
 | render LaTeX
-| 6936
-| 144
+| 128593
+| 7.8
 | 25
-| 94 MB
+| 131.9 MB
+
+| render MathML
+| 15344
+| 65.2
+| 175
+| 134.6 MB
 
 | render UnitsML XML
-| 104
-| 9584
-| 3399
-| 313 MB
+| 701
+| 1426.4
+| 898
+| 190.9 MB
 
 | convert (canonical)
-| 631
-| 1585
-| 514
-| 322 MB
+| 4743
+| 210.8
+| 299
+| 187.1 MB
 
 | convert (equivalence)
-| 458
-| 2182
-| 437
-| 325 MB
+| 4267
+| 234.4
+| 346
+| 187.1 MB
 |===
 
-Cold start on the same runner: 0.099 s for the interpreter, 0.381 s for
-`require "unitsml"`, and 4.269 s for the first parse, which loads the
-UnitsDB data (47 MB resident after load). Parsing and LaTeX rendering are
-allocation-light; UnitsML XML rendering and conversion dominate — XML
-because every MathML symbol goes through the mml stack, conversion because
-each hop walks the canonical chain of every unit in the expression.
+Cold start on the same runner: 0.083 s for the interpreter, 0.223 s for
+`require "unitsml"`, and 0.875 s for the first parse, which loads the
+UnitsDB data (39.0 MB resident after load). Parsing and LaTeX rendering are
+allocation-light; unitsml-ruby renders MathML through lightweight nodes and
+its own serializer rather than one Lutaml model per MathML element, so
+MathML and UnitsML XML rendering stay within a few hundred allocations per
+expression. Conversion dominates — each hop walks the canonical chain of
+every unit in the expression.
 
 == Development
 
