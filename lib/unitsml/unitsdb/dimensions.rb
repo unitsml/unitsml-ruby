@@ -10,16 +10,27 @@ module Unitsml
       end
 
       def find_by_vector(vector)
-        dimensions.each(&:set_vector)
-        dimensions.find { |dim| dim.set_vector == vector }
+        vectors_hash[vector]
       end
 
       def find_by_id(d_id)
-        find_first_in(dimensions, field: :id, value: d_id)
+        id_hash[d_id]
       end
 
       def find_parsables_by_id(d_id)
-        find_first_in(dimensions, field: :id, value: parsables[d_id])
+        find_by_id(parsables[d_id])
+      end
+
+      def id_hash
+        @id_hash ||= dimensions.each_with_object({}) do |dim, object|
+          object[dim.id] ||= dim
+        end
+      end
+
+      def vectors_hash
+        @vectors_hash ||= dimensions.each_with_object({}) do |dim, object|
+          object[dim.set_vector] ||= dim
+        end
       end
 
       def parsables

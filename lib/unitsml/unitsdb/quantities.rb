@@ -4,9 +4,7 @@ module Unitsml
   module Unitsdb
     class Quantities < ::Unitsdb::Quantities
       def find_by_id(q_id)
-        quantities.find do |quantity|
-          quantity.identifiers.find { |id| id.id == q_id }
-        end
+        id_hash[q_id]
       end
 
       # Resolve a quantity by its human name: English names + short slug,
@@ -16,18 +14,31 @@ module Unitsml
         string = Compose.safe_string(name)
         return if string.nil? || string.strip.empty?
 
-        key = string.downcase
-        quantities.find { |quantity| name_matches?(quantity, key) }
+        name_hash[string.downcase]
       end
 
       private
 
-      def name_matches?(quantity, key)
-        return true if quantity.short.to_s.downcase == key
-
-        quantity.names.any? do |name|
-          name.lang == "en" && name.value.to_s.downcase == key
+      def id_hash
+        @id_hash ||= quantities.each_with_object({}) do |quantity, object|
+          quantity.identifiers.to_a.each do |identifier|
+            object[identifier.id] ||= quantity
+          end
         end
+      end
+
+      def name_hash
+        @name_hash ||= quantities.each_with_object({}) do |quantity, object|
+          name_keys(quantity).each { |key| object[key] ||= quantity }
+        end
+      end
+
+      def name_keys(quantity)
+        keys = [quantity.short.to_s.downcase]
+        quantity.names.to_a.each do |name|
+          keys << name.value.to_s.downcase if name.lang == "en"
+        end
+        keys
       end
     end
   end

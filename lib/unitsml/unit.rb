@@ -53,9 +53,7 @@ module Unitsml
     end
 
     def to_mathml(options = {})
-      value = unit_mathml
-      tag_name = value.match(/^<(?<tag>\w+)/)[:tag]
-      value = mml_v4_from_xml(tag_name, value)
+      tag_name, value = unit_mathml_model
       if prefix
         value = mml_v4_with_content(
           value,
@@ -151,16 +149,28 @@ module Unitsml
     # Some UnitsDB symbols contain sibling MathML elements (for example m/s).
     # Give those fragments one root without adding a row to single-root symbols.
     def unit_mathml
-      source = unit_symbols&.mathml
-      wrapped = "<mrow>#{source}</mrow>"
-      RactorXml.guard!("Unitsml::Unit#unit_mathml")
-      Moxml.parse(wrapped).root.elements.size > 1 ? wrapped : source
+      within_own_context do
+        RactorXml.guard!("Unitsml::Unit#unit_mathml")
+        Unitsdb.units.unit_mathml(unit_name)
+      end
+    end
+
+    # Parsed MML model for this unit symbol, reused across renders of the same
+    # unit. Keyed by unit_name so mutating the attribute invalidates it.
+    def unit_mathml_model
+      return @unit_mathml_model if @unit_mathml_model_name == unit_name
+
+      value = unit_mathml
+      tag_name = value.match(/^<(?<tag>\w+)/)[:tag]
+      @unit_mathml_model = [tag_name, mml_v4_from_xml(tag_name, value)]
+      @unit_mathml_model_name = unit_name
+      @unit_mathml_model
     end
 
     def resolve_symbol_id(string)
       return string if Unitsdb.units.find_by_symbol_id(string)
 
-      unit = Unitsdb.units.units.find { |candidate| candidate.short == string }
+      unit = Unitsdb.units.find_by_short(string)
       symbols = unit&.symbols
       symbols&.first&.id
     end

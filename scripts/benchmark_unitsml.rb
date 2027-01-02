@@ -29,6 +29,12 @@ EQUIVALENCES = {
   ["K", "J"] => :temperature_energy, ["degC", "J"] => :temperature_energy,
   ["J", "K"] => :temperature_energy, ["m", "m"] => :spectral,
 }.freeze
+UCUM_TO_CORPUS = %w[
+  kg*m/s^2 km/h MHz um degC degK m^2 N mol/(m^2*s) J
+].freeze
+UCUM_FROM_CORPUS = %w[
+  kg.m.s-2 km.h-1 MHz Cel [degF] m2 um min K N
+].freeze
 
 def rss_mb
   Integer(`ps -o rss= -p #{Process.pid}`) / 1024.0
@@ -65,6 +71,9 @@ def elapsed
 end
 
 def throughput(label, operations_per_round, rounds)
+  # Warm lazy model/engine compilation (notably Mml V4 registration) so the
+  # timed window measures steady-state work; cold start measures first use.
+  yield
   GC.start
   objects_before = GC.stat(:total_allocated_objects)
   seconds = elapsed { rounds.times { yield } }
@@ -113,11 +122,25 @@ equivalents = EQUIVALENCES.map do |(from, to), equivalence|
   [Unitsml::Quantity.new(value: 42, unit: from), to, equivalence]
 end
 
+ucum_formulas = UCUM_TO_CORPUS.map { |text| Unitsml.parse(text) }
+
 throughput("parse", PARSE_CORPUS.length, rounds) do
   PARSE_CORPUS.each { |text| Unitsml.parse(text) }
 end
 throughput("render LaTeX", formulas.length, rounds) do
   formulas.each(&:to_latex)
+end
+throughput("render MathML", formulas.length, rounds) do
+  formulas.each(&:to_mathml)
+end
+throughput("render AsciiMath", formulas.length, rounds) do
+  formulas.each(&:to_asciimath)
+end
+throughput("render HTML", formulas.length, rounds) do
+  formulas.each(&:to_html)
+end
+throughput("render Unicode", formulas.length, rounds) do
+  formulas.each(&:to_unicode)
 end
 throughput("render UnitsML XML", formulas.length, rounds) do
   formulas.each(&:to_xml)
@@ -129,4 +152,10 @@ throughput("convert (equivalence)", equivalents.length, rounds) do
   equivalents.each do |quantity, target, equivalence|
     quantity.convert_to(target, equivalence: equivalence)
   end
+end
+throughput("to_ucum", ucum_formulas.length, rounds) do
+  ucum_formulas.each { |formula| Unitsml.to_ucum(formula) }
+end
+throughput("from_ucum", UCUM_FROM_CORPUS.length, rounds) do
+  UCUM_FROM_CORPUS.each { |code| Unitsml.from_ucum(code) }
 end

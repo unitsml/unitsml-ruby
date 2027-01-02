@@ -16,9 +16,7 @@ module Unitsml
       end
 
       def prefix
-        @prefix ||= Unitsml::Unitsdb.database.prefixes.find do |p|
-          p.identifiers.any? { |i| i.id == id }
-        end
+        @prefix ||= Unitsml::Unitsdb.prefixes.find_by_id(id)
       end
     end
   end

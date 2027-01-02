@@ -182,13 +182,12 @@ module Unitsml
     end
 
     def plain_conversion(target_formula, definitions)
-      gate_dimension!(Quantity.new(value: 0,
-                                   unit_expression: target_formula.norm_text))
+      gate_dimension!(Quantity.new(value: 0, unit: target_formula))
 
       # a converted difference is still a difference
       Quantity.new(
         value: converted_value(target_formula, definitions),
-        unit_expression: target_formula.norm_text,
+        unit: target_formula,
         scale: scale == :difference ? :difference : nil,
         kind: kind,
       )
@@ -202,11 +201,10 @@ module Unitsml
       target = Logarithmic.level_unit(target_formula)
       return if source.nil? && target.nil?
 
-      gate_dimension!(Quantity.new(value: 0,
-                                   unit_expression: target_formula.norm_text))
+      gate_dimension!(Quantity.new(value: 0, unit: target_formula))
       converted = logarithmic_result(source, target, target_formula,
                                      definitions)
-      Quantity.new(value: converted, unit_expression: target_formula.norm_text)
+      Quantity.new(value: converted, unit: target_formula)
     end
 
     # The canonical SI value of the source: the level's linear value, or
@@ -269,7 +267,7 @@ module Unitsml
       dst = Conversion.to_canonical(target_formula, definitions: definitions)
       si_target = relation.call(si_value(src))
       Quantity.new(value: (si_target - dst.offset) / dst.factor,
-                   unit_expression: target_formula.norm_text)
+                   unit: target_formula)
     end
 
     # The source magnitude in its canonical SI unit (the affine offset is
