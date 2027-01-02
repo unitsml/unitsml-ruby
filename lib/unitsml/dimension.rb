@@ -89,6 +89,14 @@ module Unitsml
       { element_name => to_xml(options) }
     end
 
+    def xml_component
+      {
+        dimension: modelize(element_name),
+        symbol: dim_instance.processed_symbol,
+        power: power_numerator&.raw_value || 1,
+      }
+    end
+
     def modelize(value)
       value&.split("_")&.map(&:capitalize)&.join
     end
