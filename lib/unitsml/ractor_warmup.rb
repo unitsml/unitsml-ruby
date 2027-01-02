@@ -133,7 +133,9 @@ module Unitsml
     # declaration plan nodes to the worker; Moxml resolves attribute prefixes
     # through its AttributeResolver there.
     LUTAML_MODEL_WORKER_FALLBACKS = %i[Services RuleValueExtractor].freeze
-    LUTAML_XML_WORKER_FALLBACKS = %i[Builder Decisions DeclarationPlan].freeze
+    LUTAML_XML_WORKER_FALLBACKS = %i[
+      Adapter AdapterElement Builder Decisions DeclarationPlan
+    ].freeze
     MOXML_WORKER_FALLBACKS = %i[AttributeResolver].freeze
 
     def warm_lutaml_worker_fallbacks!
