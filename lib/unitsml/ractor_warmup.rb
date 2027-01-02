@@ -132,9 +132,11 @@ module Unitsml
     # Lutaml 0.12.84's XML plan lane leaves the builder, decision engine and
     # declaration plan nodes to the worker; Moxml resolves attribute prefixes
     # through its AttributeResolver there.
-    LUTAML_MODEL_WORKER_FALLBACKS = %i[Services RuleValueExtractor].freeze
+    LUTAML_MODEL_WORKER_FALLBACKS = %i[
+      Services RuleValueExtractor Transform
+    ].freeze
     LUTAML_XML_WORKER_FALLBACKS = %i[
-      Adapter AdapterElement Builder Decisions DeclarationPlan
+      Adapter AdapterElement Builder Decisions DeclarationPlan Transform
     ].freeze
     MOXML_WORKER_FALLBACKS = %i[AttributeResolver].freeze
 
