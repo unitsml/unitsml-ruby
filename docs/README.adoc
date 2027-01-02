@@ -1136,9 +1136,9 @@ Cold start on the same runner: 0.083 s for the interpreter, 0.223 s for
 UnitsDB data (39.0 MB resident after load). Parsing and LaTeX rendering are
 allocation-light; unitsml-ruby renders MathML through lightweight nodes and
 its own serializer rather than one Lutaml model per MathML element, so
-MathML and UnitsML XML rendering stay within a few hundred allocations per
-expression. Conversion dominates — each hop walks the canonical chain of
-every unit in the expression.
+MathML rendering stays within a few hundred allocations per expression.
+Conversion dominates — each hop walks the canonical chain of every unit in
+the expression.
 
 == Development
 
