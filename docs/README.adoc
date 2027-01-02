@@ -1086,59 +1086,59 @@ $ bundle exec ruby scripts/benchmark_unitsml.rb [rounds]
 ----
 
 The `benchmarks` workflow runs it nightly and on dispatch (informational,
-never a gate). One run on a GitHub-hosted `ubuntu-latest` runner (Intel
-Xeon 6975P-C, 4 cores) with unitsml 0.6.34, unitsdb data 2.2.14, lutaml
-0.12.85 and Ruby 4.1.0:
+never a gate). One run on a GitHub-hosted `ubuntu-latest` runner (AMD EPYC
+9V45 96-Core Processor, 4 cores) with unitsml 0.6.35, unitsdb data 2.2.14,
+lutaml 0.12.87 and Ruby 4.1.0:
 
 [cols="2,1,1,1,1",options="header"]
 |===
 | Row | ops/s | µs/op | objects/op | RSS
 
 | parse
-| 6743
-| 148.3
+| 7615
+| 131.3
 | 150
-| 131.9 MB
+| 111.2 MB
 
 | render LaTeX
-| 128593
-| 7.8
+| 141624
+| 7.1
 | 25
-| 131.9 MB
+| 111.2 MB
 
 | render MathML
-| 15344
-| 65.2
+| 17362
+| 57.6
 | 175
-| 134.6 MB
+| 116.6 MB
 
 | render UnitsML XML
-| 701
-| 1426.4
-| 898
-| 190.9 MB
+| 5673
+| 176.3
+| 487
+| 120.6 MB
 
 | convert (canonical)
-| 4743
-| 210.8
+| 5537
+| 180.6
 | 299
-| 187.1 MB
+| 120.6 MB
 
 | convert (equivalence)
-| 4267
-| 234.4
+| 4948
+| 202.1
 | 346
-| 187.1 MB
+| 120.7 MB
 |===
 
-Cold start on the same runner: 0.083 s for the interpreter, 0.223 s for
-`require "unitsml"`, and 0.875 s for the first parse, which loads the
-UnitsDB data (39.0 MB resident after load). Parsing and LaTeX rendering are
-allocation-light; unitsml-ruby renders MathML through lightweight nodes and
-its own serializer rather than one Lutaml model per MathML element, so
-MathML rendering stays within a few hundred allocations per expression.
-Conversion dominates — each hop walks the canonical chain of every unit in
-the expression.
+Cold start on the same runner: 0.082 s for the interpreter, 0.111 s for
+`require "unitsml"`, and 0.767 s for the first parse, which loads the
+UnitsDB data (27.1 MB resident after load). Parsing and LaTeX rendering are
+allocation-light; unitsml-ruby renders MathML and the UnitsML XML components
+through lightweight objects and its own serializers rather than one Lutaml
+model per element, so MathML and UnitsML XML rendering stay allocation-light
+too. Conversion dominates — each hop walks the canonical chain of every
+unit in the expression.
 
 == Development
 
