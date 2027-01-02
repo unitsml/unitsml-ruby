@@ -49,7 +49,9 @@ module Unitsml
       within_own_context do
         guard_renderable!
         options = update_options(options)
-        root ? root_mathml(options) : composed_mathml(options)
+        return composed_mathml(options) unless root
+
+        with_fast_nodes { root_mathml(options) }
       end
     end
 
@@ -293,8 +295,7 @@ module Unitsml
       method_value = math_instance.public_send(:"#{method_name}_value") || []
       method_value += Array(child_hash[:value])
       math_instance.public_send(:"#{method_name}_value=", method_value)
-      math_instance.element_order << Lutaml::Xml::Element.new("Element",
-                                                              method_name.to_s)
+      math_instance.element_order << mathml_order_marker(method_name)
     end
 
     def plurimath_available?
@@ -345,8 +346,12 @@ module Unitsml
       math.ordered = true
       math.element_order ||= []
       mathml_instances(options).each { |rendered| process_value(math, rendered) }
-      math.to_xml(register: mml_v4_register_id)
-        .gsub(%r{&amp;(.*?)(?=</)}, '&\1')
+      xml = if fast_nodes?
+              MathmlSerializer.serialize(math)
+            else
+              math.to_xml(register: mml_v4_register_id)
+            end
+      xml.gsub(%r{&amp;(.*?)(?=</)}, '&\1')
         .force_encoding("UTF-8")
     end
 

@@ -2,6 +2,8 @@
 
 require "lutaml/model"
 require "mml"
+require "unitsml/mathml_node"
+require "unitsml/mathml_serializer"
 
 module Unitsml
   module_function

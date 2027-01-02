@@ -212,8 +212,7 @@ module Unitsml
       [base, exponent].each do |record|
         values = msup.public_send("#{record[:method_name]}_value") || []
         values += [record[:value]]
-        msup.element_order << Lutaml::Xml::Element.new("Element",
-                                                       record[:method_name].to_s)
+        msup.element_order << mathml_order_marker(record[:method_name])
         msup.public_send("#{record[:method_name]}_value=", values)
       end
       msup
