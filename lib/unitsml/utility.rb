@@ -198,58 +198,38 @@ module Unitsml
       end
 
       def unit(units, formula, dims, norm_text, name, options)
-        attributes = {
+        xml = Xml::Builder.unit(
           id: unit_id(norm_text),
-          system: unitsystem(units),
+          dimension_url: dims ? "##{dim_id(dims)}" : nil,
+          systems: unitsystem(units),
           name: unitname(norm_text, name),
-          symbol: unitsymbols(formula, options),
+          symbols: unitsymbols(formula, options),
           root_units: rootunits(units),
-        }
-        attributes[:dimension_url] = "##{dim_id(dims)}" if dims
-        xml = Model::Unit.new(
-          **attributes,
-          lutaml_register: Configuration.lutaml_register_id,
-        ).to_xml
+        )
         Xml::Formatter.format_unit(xml)
       end
 
       def unitname(text, name)
-        name ||= unit_en_name(unit_instance(text)) || text
-        Model::Units::Name.new(
-          name: name,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
+        name || unit_en_name(unit_instance(text)) || text
       end
 
       def unitsymbols(formula, options)
         %w[HTML MathMl].map do |lang|
-          Model::Units::Symbol.new(
-            type: lang,
-            content: formula.public_send(:"to_#{lang.downcase}", options),
-            lutaml_register: Configuration.lutaml_register_id,
-          )
+          [lang, formula.public_send(:"to_#{lang.downcase}", options)]
         end
       end
 
       def unitsystem(units)
         ret = []
         if units.any? { |u| !u.si_system_type? }
-          ret << Model::Units::System.new(
-            name: "not_SI",
-            type: "not_SI",
-            lutaml_register: Configuration.lutaml_register_id,
-          )
+          ret << { name: "not_SI", type: "not_SI" }
         end
         if units.any?(&:si_system_type?)
           if units.size == 1
             base = units[0].downcase_system_type == "si_base"
             base = true if units[0].unit_name == "g" && units[0]&.prefix_name == "k"
           end
-          ret << Model::Units::System.new(
-            name: "SI",
-            type: (base ? "SI_base" : "SI_derived"),
-            lutaml_register: Configuration.lutaml_register_id,
-          )
+          ret << { name: "SI", type: (base ? "SI_base" : "SI_derived") }
         end
         ret
       end
@@ -258,23 +238,20 @@ module Unitsml
         dim_id = unit_dimension_id(unit_instance(norm_text))
         return unless dim_id
 
-        dim_attrs = { id: dim_id }
-        dimid2dimensions(dim_id)&.compact&.each { |u| dimension1(u, dim_attrs) }
-        xml = Model::Dimension.new(
-          dim_attrs,
-          lutaml_register: Configuration.lutaml_register_id,
-        ).to_xml
+        components = []
+        dimid2dimensions(dim_id)&.compact&.each do |dim|
+          components << dimension_component(dim)
+        end
+        xml = Xml::Builder.dimension(id: dim_id, components: components)
         xml.force_encoding("UTF-8")
       end
 
-      def dimension1(dim, dims_hash)
-        dim_name = dim[:dimension]
-        dim_klass = Model::DimensionQuantities.const_get(dim_name)
-        dims_hash[underscore(dim_name).to_sym] = dim_klass.new(
+      def dimension_component(dim)
+        {
+          dimension: dim[:dimension],
           symbol: dim[:symbol],
-          power_numerator: float_to_display(dim[:exponent]),
-          lutaml_register: Configuration.lutaml_register_id,
-        )
+          power: float_to_display(dim[:exponent]),
+        }
       end
 
       def float_to_display(float)
@@ -309,22 +286,15 @@ module Unitsml
       end
 
       def prefix_xml(prefix, options)
-        xml = Model::Prefix.new(
-          prefix_attributes(prefix, options),
-          lutaml_register: Configuration.lutaml_register_id,
-        ).to_xml
-        Xml::Formatter.format_prefix(xml)
-      end
-
-      def prefix_attributes(prefix, options)
         adapter = PrefixAdapter.wrap(prefix)
-        {
-          prefix_base: adapter.base,
-          prefix_power: adapter.power,
+        xml = Xml::Builder.prefix(
+          base: adapter.base,
+          power: adapter.power,
           id: prefix_id(prefix, adapter),
           name: prefix_name(prefix, adapter),
-          symbol: prefix_symbols(prefix, options),
-        }
+          symbols: prefix_symbols(adapter, options),
+        )
+        Xml::Formatter.format_prefix(xml)
       end
 
       def prefix_id(prefix, adapter)
@@ -338,45 +308,29 @@ module Unitsml
       end
 
       def prefix_name(prefix, adapter)
-        name_value = if prefix.is_a?(Unitsml::Prefix)
-                       prefix.name
-                     elsif adapter.raw.is_a?(::Unitsdb::Prefix)
-                       adapter.raw.names.find { |n| n.lang == "en" }&.value
-                     end
-        Model::Prefixes::Name.new(
-          content: name_value,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
+        if prefix.is_a?(Unitsml::Prefix)
+          prefix.name
+        elsif adapter.raw.is_a?(::Unitsdb::Prefix)
+          adapter.raw.names.find { |n| n.lang == "en" }&.value
+        end
       end
 
-      def prefix_symbols(prefix, options)
-        adapter = PrefixAdapter.wrap(prefix)
+      def prefix_symbols(adapter, options)
         PREFIX_SYMBOL_METHODS.map do |type, method_name|
-          Model::Prefixes::Symbol.new(
-            type: type,
-            content: adapter.raw&.public_send(method_name, options),
-            lutaml_register: Configuration.lutaml_register_id,
-          )
+          [type, adapter.raw&.public_send(method_name, options)]
         end
       end
 
       def rootunits(units)
         return if units.size == 1 && !units[0].prefix
 
-        enum_root_units = units.map do |unit|
+        units.map do |unit|
           attributes = { unit: unit.enumerated_name }
           attributes[:prefix] = unit.prefix_name if unit.prefix
           unit.power_numerator && unit.power_numerator != "1" and
             attributes[:power_numerator] = unit.power_numerator.raw_value
-          Model::Units::EnumeratedRootUnit.new(
-            **attributes,
-            lutaml_register: Configuration.lutaml_register_id,
-          )
+          attributes
         end
-        Model::Units::RootUnits.new(
-          enumerated_root_unit: enum_root_units,
-          lutaml_register: Configuration.lutaml_register_id,
-        )
       end
 
       def unit_id(text)
@@ -395,12 +349,8 @@ module Unitsml
       def dimension_components(dims)
         return if dims.nil? || dims.empty?
 
-        dim_attrs = { id: dim_id(dims) }
-        dims.map { |u| dimension1(u, dim_attrs) }
-        xml = Model::Dimension.new(
-          **dim_attrs,
-          lutaml_register: Configuration.lutaml_register_id,
-        ).to_xml
+        components = dims.map { |dim| dimension_component(dim) }
+        xml = Xml::Builder.dimension(id: dim_id(dims), components: components)
         xml.force_encoding("UTF-8")
       end
 
@@ -478,14 +428,12 @@ module Unitsml
       end
 
       def model_quantity_xml(id, url, quantity_type = nil)
-        attrs = {
+        xml = Xml::Builder.quantity(
           id: id,
-          name: quantity_name(id),
+          quantity_type: quantity_type,
           dimension_url: url,
-          lutaml_register: Configuration.lutaml_register_id,
-        }
-        attrs[:quantity_type] = quantity_type if quantity_type
-        xml = Model::Quantity.new(**attrs).to_xml
+          names: quantity_name(id),
+        )
         xml.force_encoding("UTF-8")
       end
 
@@ -493,8 +441,7 @@ module Unitsml
         quantity_instance(id)&.names&.filter_map do |name|
           next unless name.lang == "en"
 
-          Model::Quantities::Name.new(content: name.value,
-                                      lutaml_register: Configuration.lutaml_register_id)
+          name.value
         end
       end
 

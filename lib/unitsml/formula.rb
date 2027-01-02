@@ -253,14 +253,11 @@ module Unitsml
       ].uniq
     end
 
-    def dimensions(dims, options)
+    def dimensions(dims, _options)
       dim_id = dims.map(&:generate_id).join
-      attributes = { id: "D_#{dim_id}" }
-      dims.each { |dim| attributes.merge!(dim.xml_instances_hash(options)) }
-      Model::Dimension.new(
-        **attributes,
-        lutaml_register: Configuration.lutaml_register_id,
-      ).to_xml.force_encoding("UTF-8")
+      components = dims.map(&:xml_component)
+      xml = Xml::Builder.dimension(id: "D_#{dim_id}", components: components)
+      xml.force_encoding("UTF-8")
     end
 
     def sort_dims(values)
