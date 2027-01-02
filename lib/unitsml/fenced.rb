@@ -88,7 +88,7 @@ module Unitsml
     end
 
     def xml_order_element(tag_name)
-      Lutaml::Xml::Element.new("Element", tag_name)
+      mathml_order_marker(tag_name)
     end
 
     def fenced_conversion_for(lang:, options:)

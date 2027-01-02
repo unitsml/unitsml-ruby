@@ -156,15 +156,27 @@ module Unitsml
     end
 
     # Parsed MML model for this unit symbol, reused across renders of the same
-    # unit. Keyed by unit_name so mutating the attribute invalidates it.
+    # unit. Keyed by unit_name so mutating the attribute invalidates it. The
+    # fast-node tree used inside Formula rendering has its own slot so a
+    # public node render (expecting an Mml::V4 object) never sees one.
     def unit_mathml_model
-      return @unit_mathml_model if @unit_mathml_model_name == unit_name
+      if fast_nodes?
+        return @unit_mathml_fast_model if @unit_mathml_fast_model_name == unit_name
+      elsif @unit_mathml_model_name == unit_name
+        return @unit_mathml_model
+      end
 
       value = unit_mathml
       tag_name = value.match(/^<(?<tag>\w+)/)[:tag]
-      @unit_mathml_model = [tag_name, mml_v4_from_xml(tag_name, value)]
-      @unit_mathml_model_name = unit_name
-      @unit_mathml_model
+      model = [tag_name, mml_v4_from_xml(tag_name, value)]
+      if fast_nodes?
+        @unit_mathml_fast_model = model
+        @unit_mathml_fast_model_name = unit_name
+      else
+        @unit_mathml_model = model
+        @unit_mathml_model_name = unit_name
+      end
+      model
     end
 
     def resolve_symbol_id(string)
@@ -286,8 +298,7 @@ module Unitsml
       [value, power_numerator.to_mathml(options)].flatten.each do |record|
         values = msup.public_send("#{record[:method_name]}_value") || []
         values += [record[:value]]
-        msup.element_order << Lutaml::Xml::Element.new("Element",
-                                                       record[:method_name].to_s)
+        msup.element_order << mathml_order_marker(record[:method_name])
         msup.public_send("#{record[:method_name]}_value=", values)
       end
       msup
