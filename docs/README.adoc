@@ -1071,7 +1071,11 @@ expression, a failed conversion, no matching record) and 2 for a usage error.
 == Benchmarks
 
 `scripts/benchmark_unitsml.rb` is the reproducible benchmark: cold start,
-then throughput and memory over a fixed 10-expression corpus. One round is
+then throughput and memory over a fixed 10-expression corpus. The rows cover
+parse; LaTeX, MathML, AsciiMath, HTML, Unicode and UnitsML XML rendering;
+canonical and equivalence conversion; and `to_ucum`/`from_ucum`. Each row
+warms once before timing, so the throughput rows describe the steady-state
+path; cold start measures first use. One round is
 one pass over the corpus, so the default 1000 rounds is 10_000 operations
 per row. Every run prints the versions and the hardware it measured with —
 compare numbers within one environment only.

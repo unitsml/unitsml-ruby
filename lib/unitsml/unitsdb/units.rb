@@ -6,17 +6,38 @@ module Unitsml
       include Unitsml::Unitsdb::Finders
 
       def find_by_id(u_id)
-        find_first_through(units, via: :identifiers, field: :id, value: u_id)
+        identifiers_hash[u_id]
       end
 
       def find_by_reference_uri(uri)
-        units.find do |unit|
-          unit.references&.any? { |ref| ref.uri == uri }
-        end
+        reference_uri_hash[uri]
       end
 
       def find_by_name(u_name)
-        find_first_through(current_first, via: :symbols, field: :id, value: u_name)
+        # symbols_hash already resolves current-over-historic precedence in
+        # the same order the previous linear scan of current_first used.
+        symbols_hash[u_name]
+      end
+
+      def find_by_short(short)
+        short_hash[short]
+      end
+
+      # The source MathML for one unit symbol, wrapped in an mrow when the
+      # symbol's MathML has sibling root elements. Cached per collection so a
+      # render does not re-parse the same symbol fragment for every formula.
+      def unit_mathml(unit_name)
+        mathml_cache = (@unit_mathml_cache ||= {})
+        return mathml_cache[unit_name] if mathml_cache.key?(unit_name)
+
+        mathml_cache[unit_name] = compute_unit_mathml(unit_name)
+      end
+
+      def compute_unit_mathml(unit_name)
+        unit = find_by_name(unit_name)
+        source = unit&.symbols&.find { |symbol| symbol.id == unit_name }&.mathml
+        wrapped = "<mrow>#{source}</mrow>"
+        ::Moxml.parse(wrapped).root.elements.size > 1 ? wrapped : source
       end
 
       def filtered
@@ -43,8 +64,27 @@ module Unitsml
         # Reversed so the current units overwrite a historic claim: the
         # hash's last write wins, so the current units must write last
         # (the order within current entries is unchanged).
-        @symbols_hash ||= current_first.reverse.each_with_object({}) do |unit, object|
-          unit.symbols&.each { |unit_sym| object[unit_sym.id] = unit }
+        @symbols_hash ||=
+          current_first.reverse.each_with_object({}) do |unit, object|
+            unit.symbols&.each { |unit_sym| object[unit_sym.id] = unit }
+          end
+      end
+
+      def identifiers_hash
+        @identifiers_hash ||= units.each_with_object({}) do |unit, object|
+          unit.identifiers&.each { |identifier| object[identifier.id] ||= unit }
+        end
+      end
+
+      def short_hash
+        @short_hash ||= units.each_with_object({}) do |unit, object|
+          object[unit.short] ||= unit
+        end
+      end
+
+      def reference_uri_hash
+        @reference_uri_hash ||= units.each_with_object({}) do |unit, object|
+          unit.references&.each { |ref| object[ref.uri] ||= unit }
         end
       end
 
@@ -54,7 +94,7 @@ module Unitsml
       # A unitsdb model older than the field reads every unit as current.
       def current_first
         @current_first ||= units.reject { |unit| historic?(unit) } +
-                           units.select { |unit| historic?(unit) }
+          units.select { |unit| historic?(unit) }
       end
 
       def historic?(unit)

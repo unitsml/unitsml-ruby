@@ -6,12 +6,25 @@ module Unitsml
       include Unitsml::Unitsdb::Finders
 
       def find_by_id(p_id)
-        find_first_through(prefixes, via: :identifiers, field: :id, value: p_id)
+        identifiers_hash[p_id]
       end
 
       def find_by_symbol_name(ascii_sym)
-        find_first_through(prefixes, via: :symbols, field: :ascii,
-                                     value: ascii_sym)
+        symbol_hash[ascii_sym]
+      end
+
+      def identifiers_hash
+        @identifiers_hash ||= prefixes.each_with_object({}) do |prefix, object|
+          prefix.identifiers&.each do |identifier|
+            object[identifier.id] ||= prefix
+          end
+        end
+      end
+
+      def symbol_hash
+        @symbol_hash ||= prefixes.each_with_object({}) do |prefix, object|
+          prefix.symbols&.each { |symbol| object[symbol.ascii] ||= prefix }
+        end
       end
 
       def ascii_symbols
