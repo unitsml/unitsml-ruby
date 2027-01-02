@@ -92,6 +92,16 @@ RSpec.describe Unitsml::Xml::Builder do
     expect(xml).to eq(expected_dimension)
   end
 
+  it "keeps the last duplicate Dimension component" do
+    components = [
+      { dimension: "Length", symbol: "L", power: "2" },
+      { dimension: "Length", symbol: "L", power: "1" },
+    ]
+    xml = described_class.dimension(id: "D_L", components: components)
+    expect(xml.scan("<Length").size).to eq(1)
+    expect(xml).to include('<Length symbol="L" powerNumerator="1"/>')
+  end
+
   it "self-closes an empty Dimension" do
     expect(described_class.dimension(id: "D_L", components: []))
       .to eq('<Dimension xmlns="https://schema.unitsml.org/unitsml/1.0" ' \

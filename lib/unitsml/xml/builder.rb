@@ -109,14 +109,16 @@ module Unitsml
       end
 
       def normalized_dimension_components(components)
-        list = Array(components).map do |comp|
-          {
-            dimension: dimension_element_name(fetch_value(comp, :dimension)),
+        by_dimension = {}
+        Array(components).each do |comp|
+          dimension = dimension_element_name(fetch_value(comp, :dimension))
+          by_dimension[dimension] = {
+            dimension: dimension,
             symbol: fetch_value(comp, :symbol),
             power: fetch_value(comp, :power),
           }
         end
-        list.sort_by.with_index do |comp, index|
+        by_dimension.values.sort_by.with_index do |comp, index|
           [DIMENSION_RANK.fetch(comp[:dimension], DIMENSION_RANK.size), index]
         end
       end
